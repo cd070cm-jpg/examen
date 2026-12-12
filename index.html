@@ -3,12 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Examen de Conocimiento — Publicación Científica y Revisión por Pares</title>
+    <title>Examen de Conocimiento — Metodología de la Investigación (INV-0105)</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
     <style>
         body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
-        
+
         #save-notification {
             position: fixed; bottom: 20px; right: 20px;
             background: #22c55e; color: white; padding: 10px 20px;
@@ -18,23 +18,45 @@
             transition: all 0.3s ease; z-index: 1000; pointer-events: none;
         }
         #save-notification.show { opacity: 1; transform: translateY(0); }
-        
+
         .screen { display: none; }
         .screen.active { display: block; }
-        
+
+        /* ===== PAGINACIÓN: una pregunta por hoja ===== */
+        .question-page { display: none; }
+        .question-page.active { display: block; animation: fadeIn 0.25s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
         .progress-ring__circle {
             transition: stroke-dashoffset 0.8s ease;
             transform: rotate(-90deg);
             transform-origin: 50% 50%;
         }
+
+        /* ===== DRAG AND DROP ===== */
+        .drag-container { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 10px; }
+        .drag-column { display: flex; flex-direction: column; gap: 10px; }
+        .drop-zone {
+            border: 2px dashed #cbd5e1; border-radius: 10px; padding: 12px;
+            min-height: 70px; display: flex; flex-direction: column; justify-content: center;
+            background: #f8fafc; transition: all 0.2s; cursor: pointer;
+        }
+        .drop-zone.drag-over { border-color: #6366f1; background: #eef2ff; }
+        .drop-zone.filled { border-style: solid; border-color: #4f46e5; background: #eef2ff; }
+        .drop-zone-label { font-weight: 600; font-size: 13px; color: #374151; }
+        .drop-zone-content { font-size: 12px; color: #4f46e5; font-weight: 500; margin-top: 4px; min-height: 16px; }
+        .draggable-item {
+            border: 1px solid #d1d5db; border-radius: 8px; padding: 12px;
+            background: white; cursor: grab; font-size: 13px; color: #4b5563;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1); transition: transform 0.1s;
+        }
+        .draggable-item:active { cursor: grabbing; transform: scale(0.98); }
+        .draggable-item.dragging { opacity: 0.5; }
         
+        /* ===== SELECT ===== */
         .match-row {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 12px;
-            align-items: center;
-            padding: 10px;
-            border-bottom: 1px solid #e5e7eb;
+            display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+            align-items: center; padding: 10px; border-bottom: 1px solid #e5e7eb;
         }
         .match-row:last-child { border-bottom: none; }
         .match-left { font-size: 14px; color: #374151; font-weight: 500; }
@@ -42,133 +64,62 @@
             width: 100%; padding: 8px 12px; border: 1px solid #d1d5db;
             border-radius: 8px; font-size: 14px; background: white; cursor: pointer;
         }
-        .match-right select:focus {
-            outline: none; border-color: #4f46e5;
-            box-shadow: 0 0 0 3px rgba(79,70,229,0.1);
-        }
+        .match-right select:focus { outline: none; border-color: #4f46e5; box-shadow: 0 0 0 3px rgba(79,70,229,0.1); }
 
         .start-bg {
             background: linear-gradient(135deg, #eef2ff 0%, #faf5ff 40%, #fdf2f8 100%);
-            min-height: 100vh;
-            position: relative;
-            overflow: hidden;
+            min-height: 100vh; position: relative; overflow: hidden;
         }
         .start-bg::before {
-            content: '';
-            position: absolute;
-            top: -30%; right: -20%;
-            width: 60%; height: 80%;
-            background: radial-gradient(circle, rgba(139,92,246,0.10) 0%, transparent 70%);
-            border-radius: 50%;
-            pointer-events: none;
+            content: ''; position: absolute; top: -30%; right: -20%;
+            width: 60%; height: 80%; background: radial-gradient(circle, rgba(139,92,246,0.10) 0%, transparent 70%);
+            border-radius: 50%; pointer-events: none;
         }
         .start-bg::after {
-            content: '';
-            position: absolute;
-            bottom: -30%; left: -20%;
-            width: 60%; height: 80%;
-            background: radial-gradient(circle, rgba(99,102,241,0.10) 0%, transparent 70%);
-            border-radius: 50%;
-            pointer-events: none;
+            content: ''; position: absolute; bottom: -30%; left: -20%;
+            width: 60%; height: 80%; background: radial-gradient(circle, rgba(99,102,241,0.10) 0%, transparent 70%);
+            border-radius: 50%; pointer-events: none;
         }
         .start-card {
-            background: rgba(255, 255, 255, 0.95);
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
-            border: 1px solid rgba(148, 163, 184, 0.35);
+            background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px); border: 1px solid rgba(148, 163, 184, 0.35);
             box-shadow: 0 20px 40px -12px rgba(79, 70, 229, 0.12), 0 4px 12px rgba(0, 0, 0, 0.05);
-            position: relative;
-            z-index: 1;
+            position: relative; z-index: 1;
         }
         .stat-card-light {
-            border-radius: 16px;
-            padding: 20px 12px;
-            text-align: center;
+            border-radius: 16px; padding: 20px 12px; text-align: center;
             transition: transform 0.3s ease, box-shadow 0.3s ease;
-            background: white;
-            border: 1px solid rgba(148, 163, 184, 0.4);
+            background: white; border: 1px solid rgba(148, 163, 184, 0.4);
             box-shadow: 0 4px 12px rgba(0,0,0,0.06);
         }
-        .stat-card-light:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 12px 24px -8px rgba(99,102,241,0.20);
-        }
+        .stat-card-light:hover { transform: translateY(-5px); box-shadow: 0 12px 24px -8px rgba(99,102,241,0.20); }
         .stat-blue-light { background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%); }
         .stat-orange-light { background: linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%); }
         .input-modern { transition: border-color 0.2s, box-shadow 0.2s; }
-        .input-modern:focus {
-            border-color: #6366f1;
-            box-shadow: 0 0 0 4px rgba(99,102,241,0.12);
-            outline: none;
-        }
+        .input-modern:focus { border-color: #6366f1; box-shadow: 0 0 0 4px rgba(99,102,241,0.12); outline: none; }
         .btn-start {
             background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
             box-shadow: 0 8px 20px -6px rgba(99,102,241,0.5);
             transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s;
             border: 1px solid rgba(99, 102, 241, 0.4);
         }
-        .btn-start:hover:not(:disabled) {
-            transform: translateY(-2px);
-            box-shadow: 0 12px 24px -6px rgba(99,102,241,0.6);
-        }
+        .btn-start:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 12px 24px -6px rgba(99,102,241,0.6); }
         .btn-start:disabled { background: #d1d5db; box-shadow: none; cursor: not-allowed; }
         .icon-badge {
             background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
             box-shadow: 0 10px 30px -6px rgba(99,102,241,0.5);
             border: 1px solid rgba(99, 102, 241, 0.3);
         }
-        .info-box {
-            border-radius: 14px;
-            padding: 14px 16px;
-            font-size: 13px;
-            line-height: 1.5;
-            border: 1px solid rgba(148, 163, 184, 0.3);
-        }
-        .badge-modern {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            padding: 6px 14px;
-            border-radius: 999px;
-            font-size: 12px;
-            font-weight: 600;
-            letter-spacing: 0.3px;
-            border: 1px solid rgba(148, 163, 184, 0.4);
-        }
+        .info-box { border-radius: 14px; padding: 14px 16px; font-size: 13px; line-height: 1.5; border: 1px solid rgba(148, 163, 184, 0.3); }
+        .badge-modern { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 999px; font-size: 12px; font-weight: 600; letter-spacing: 0.3px; border: 1px solid rgba(148, 163, 184, 0.4); }
         .badge-indigo { background: rgba(99,102,241,0.12); color: #4338ca; }
         .badge-emerald { background: rgba(16,185,129,0.12); color: #047857; }
-        
-        .question-card {
-            background: white;
-            border-radius: 16px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
-            padding: 24px;
-            border: 1px solid rgba(148, 163, 184, 0.3);
-        }
-        .option-label {
-            display: flex;
-            align-items: center;
-            padding: 12px;
-            border-radius: 8px;
-            border: 1px solid rgba(148, 163, 184, 0.35);
-            background: white;
-            cursor: pointer;
-            transition: background 0.15s ease, border-color 0.15s ease;
-        }
-        .option-label:hover {
-            background: #eef2ff;
-            border-color: rgba(99, 102, 241, 0.5);
-        }
-        .section-header {
-            border-left: 4px solid;
-            border-top: 1px solid rgba(148, 163, 184, 0.3);
-            border-right: 1px solid rgba(148, 163, 184, 0.3);
-            border-bottom: 1px solid rgba(148, 163, 184, 0.3);
-            border-radius: 8px;
-            padding: 16px;
-        }
-        
-        /* PDF - Modelo anterior restaurado */
+
+        .question-card { background: white; border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); padding: 24px; border: 1px solid rgba(148, 163, 184, 0.3); }
+        .option-label { display: flex; align-items: center; padding: 12px; border-radius: 8px; border: 1px solid rgba(148, 163, 184, 0.35); background: white; cursor: pointer; transition: background 0.15s ease, border-color 0.15s ease; }
+        .option-label:hover { background: #eef2ff; border-color: rgba(99, 102, 241, 0.5); }
+
+        /* PDF */
         .pdf-report { background: white; padding: 40px; max-width: 800px; margin: 0 auto; color: #1f2937; }
         @media print {
             body * { visibility: hidden; }
@@ -206,6 +157,27 @@
     <div id="save-notification">✓ Respuesta guardada</div>
 
     <!-- ============================================================
+         PANTALLA 0: EXAMEN NO DISPONIBLE (fuera de ventana)
+         ============================================================ -->
+    <div id="screen-closed" class="screen start-bg">
+        <div class="max-w-2xl mx-auto py-10 px-4 relative" style="z-index:1;">
+            <div class="start-card rounded-3xl p-8 text-center">
+                <div class="inline-flex items-center justify-center w-20 h-20 icon-badge rounded-2xl mb-5">
+                    <svg class="w-10 h-10 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                </div>
+                <h1 class="text-2xl font-bold text-gray-800 mb-3" id="closed-title">Examen no disponible</h1>
+                <p class="text-gray-600 mb-2" id="closed-message">El examen no está disponible en este momento.</p>
+                <p class="text-sm text-gray-500 mb-6" id="closed-hint">Horario: 11:00 a 12:00 PM</p>
+                <button onclick="location.reload()" class="btn-start text-white font-bold py-3 px-8 rounded-xl">
+                    Recargar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================
          PANTALLA 1: INICIO
          ============================================================ -->
     <div id="screen-start" class="screen active start-bg">
@@ -217,21 +189,22 @@
                     </svg>
                 </div>
                 <h1 class="text-4xl font-extrabold text-gray-800 mb-2 tracking-tight">Examen de Conocimiento</h1>
-                <p class="text-lg text-gray-600 font-medium">Publicación Científica y Revisión por Pares</p>
-                <div class="flex justify-center gap-2 mt-4">
+                <p class="text-lg text-gray-600 font-medium">Metodología de la Investigación — INV-0105</p>
+                <div class="flex justify-center gap-2 mt-4 flex-wrap">
                     <span class="badge-modern badge-indigo">📘 Académico</span>
                     <span class="badge-modern badge-emerald">✓ Único intento</span>
+                    <span class="badge-modern" style="background:rgba(245,158,11,0.12);color:#b45309;">⏰ 45 min</span>
                 </div>
             </div>
 
             <div class="grid grid-cols-2 gap-4 mb-8">
                 <div class="stat-card-light stat-blue-light">
-                    <p class="text-3xl font-extrabold text-blue-600">15</p>
+                    <p class="text-3xl font-extrabold text-blue-600">30</p>
                     <p class="text-xs text-blue-800/70 font-semibold mt-1 uppercase tracking-wide">Preguntas</p>
                 </div>
                 <div class="stat-card-light stat-orange-light">
-                    <p class="text-3xl font-extrabold text-orange-500">15</p>
-                    <p class="text-xs text-orange-800/70 font-semibold mt-1 uppercase tracking-wide">Minutos</p>
+                    <p class="text-3xl font-extrabold text-orange-500">45</p>
+                    <p class="text-xs text-orange-800/70 font-semibold mt-1 uppercase tracking-wide">Minutos máx.</p>
                 </div>
             </div>
 
@@ -268,11 +241,15 @@
                 <div class="space-y-3 mb-5">
                     <div class="info-box bg-blue-50 text-blue-900">
                         <p class="font-bold text-blue-800 mb-1">📘 Examen de Conocimiento</p>
-                        <p>Evalúa tu dominio sobre publicación científica, revisión por pares, ética editorial y comunicación de resultados.</p>
+                        <p>Evalúa tu dominio sobre metodología de la investigación: diseños, muestreo, instrumentos, planteamiento, ética y análisis.</p>
                     </div>
                     <div class="info-box bg-amber-50 text-amber-900">
                         <p class="font-bold text-amber-800 mb-1">🔒 Un solo intento por correo</p>
                         <p>Este examen se puede rendir <strong>una única vez por correo electrónico</strong>.</p>
+                    </div>
+                    <div class="info-box bg-violet-50 text-violet-900">
+                        <p class="font-bold text-violet-800 mb-1">⏰ Disponible 11:00 AM – 12:00 PM · 45 min máx.</p>
+                        <p>Tienes <strong>hasta 45 minutos</strong> para completar el examen. Si empiezas cerca de las 12:00, el tiempo se recorta automáticamente.</p>
                     </div>
                     <div class="info-box bg-red-50 text-red-900">
                         <p class="font-bold text-red-800 mb-1">⚠️ No salgas de la pestaña</p>
@@ -296,13 +273,13 @@
             </button>
 
             <p class="text-center text-xs text-gray-500 mt-8 font-medium">
-                Examen de Conocimiento
+                Examen de Conocimiento · INV-0105 · Repechaje
             </p>
         </div>
     </div>
 
     <!-- ============================================================
-         PANTALLA 2: EXAMEN ACTIVO
+         PANTALLA 2: EXAMEN ACTIVO (PAGINADO — 1 pregunta por hoja)
          ============================================================ -->
     <div id="screen-exam" class="screen">
         <div class="max-w-3xl mx-auto py-8 px-4">
@@ -311,11 +288,11 @@
                 <div class="flex justify-between items-center mb-3">
                     <div>
                         <h1 class="text-lg font-bold text-gray-800">Examen en curso</h1>
-                        <p class="text-xs text-gray-500">Publicación Científica</p>
+                        <p class="text-xs text-gray-500">Metodología de la Investigación</p>
                     </div>
                     <div class="text-right">
                         <p class="text-xs text-gray-500 mb-1">Tiempo restante</p>
-                        <p class="text-2xl font-bold text-indigo-600" id="timer">15:00</p>
+                        <p class="text-2xl font-bold text-indigo-600" id="timer">45:00</p>
                     </div>
                 </div>
                 <div class="flex items-center gap-2 text-xs">
@@ -323,229 +300,35 @@
                     <span class="text-gray-600">Guardado automático activo</span>
                     <span class="text-gray-400 ml-auto">Salidas: <span id="exit-count" class="font-bold text-red-600">0</span> / 1</span>
                 </div>
-                <div class="w-full bg-gray-200 rounded-full h-2 mt-3">
+                <div class="flex justify-between items-center mt-3 text-xs">
+                    <span class="font-semibold text-indigo-700">Pregunta <span id="current-q">1</span> de <span id="total-q">30</span></span>
+                    <span class="text-gray-500"><span id="answered-count">0 / 30</span> preguntas respondidas</span>
+                </div>
+                <div class="w-full bg-gray-200 rounded-full h-2 mt-2">
                     <div id="progress-bar" class="bg-indigo-600 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
                 </div>
-                <p class="text-xs text-gray-500 mt-1 text-right"><span id="answered-count">0 / 26</span> ítems respondidos</p>
             </div>
 
             <div class="bg-red-50 border border-red-300 p-3 mb-4 rounded text-sm text-red-800">
                 <strong>⚠️ Atención:</strong> Si sales de la pestaña o minimizas la ventana, el examen se cerrará automáticamente con la nota obtenida hasta ese momento.
             </div>
 
-            <form id="exam-form" class="space-y-4">
-
-                <div class="section-header bg-indigo-50 border-l-indigo-500">
-                    <h2 class="font-bold text-indigo-800">Parte A · Opción múltiple</h2>
-                    <p class="text-xs text-indigo-600">1 punto cada una · 12 preguntas</p>
-                </div>
-
-                <div class="question-card">
-                    <p class="font-semibold text-gray-800 mb-3">1. Al elegir la revista para publicar, ¿qué se debe considerar primero?</p>
-                    <div class="space-y-2">
-                        <label class="option-label"><input type="radio" name="q1" value="a" class="mr-3 h-4 w-4 text-indigo-600"><span class="text-sm">a) El factor de impacto únicamente</span></label>
-                        <label class="option-label"><input type="radio" name="q1" value="b" class="mr-3 h-4 w-4 text-indigo-600"><span class="text-sm">b) Su alcance (scope) y el público objetivo</span></label>
-                        <label class="option-label"><input type="radio" name="q1" value="c" class="mr-3 h-4 w-4 text-indigo-600"><span class="text-sm">c) La rapidez con la que publica</span></label>
-                        <label class="option-label"><input type="radio" name="q1" value="d" class="mr-3 h-4 w-4 text-indigo-600"><span class="text-sm">d) El costo del APC</span></label>
-                    </div>
-                </div>
-
-                <div class="question-card">
-                    <p class="font-semibold text-gray-800 mb-3">2. ¿Qué NO se debe hacer al buscar opciones de revistas?</p>
-                    <div class="space-y-2">
-                        <label class="option-label"><input type="radio" name="q2" value="a" class="mr-3 h-4 w-4 text-indigo-600"><span class="text-sm">a) Verificar indexación</span></label>
-                        <label class="option-label"><input type="radio" name="q2" value="b" class="mr-3 h-4 w-4 text-indigo-600"><span class="text-sm">b) Consultar con colegas</span></label>
-                        <label class="option-label"><input type="radio" name="q2" value="c" class="mr-3 h-4 w-4 text-indigo-600"><span class="text-sm">c) Revisar el alcance</span></label>
-                        <label class="option-label"><input type="radio" name="q2" value="d" class="mr-3 h-4 w-4 text-indigo-600"><span class="text-sm">d) Aceptar la primera invitación por correo que ofrece publicación rápida</span></label>
-                    </div>
-                </div>
-
-                <div class="question-card">
-                    <p class="font-semibold text-gray-800 mb-3">3. Respecto a las revistas sospechosas, ¿cuál afirmación es correcta?</p>
-                    <div class="space-y-2">
-                        <label class="option-label"><input type="radio" name="q3" value="a" class="mr-3 h-4 w-4 text-indigo-600"><span class="text-sm">a) Todas las que cobran APC son depredadoras</span></label>
-                        <label class="option-label"><input type="radio" name="q3" value="b" class="mr-3 h-4 w-4 text-indigo-600"><span class="text-sm">b) Cobrar APC con transparencia no la convierte en depredadora</span></label>
-                        <label class="option-label"><input type="radio" name="q3" value="c" class="mr-3 h-4 w-4 text-indigo-600"><span class="text-sm">c) Todas las de acceso abierto son depredadoras</span></label>
-                        <label class="option-label"><input type="radio" name="q3" value="d" class="mr-3 h-4 w-4 text-indigo-600"><span class="text-sm">d) No existen revistas depredadoras</span></label>
-                    </div>
-                </div>
-
-                <div class="question-card">
-                    <p class="font-semibold text-gray-800 mb-3">4. ¿Cuál es una señal de alerta de una revista depredadora?</p>
-                    <div class="space-y-2">
-                        <label class="option-label"><input type="radio" name="q4" value="a" class="mr-3 h-4 w-4 text-indigo-600"><span class="text-sm">a) Tener un comité editorial reconocido</span></label>
-                        <label class="option-label"><input type="radio" name="q4" value="b" class="mr-3 h-4 w-4 text-indigo-600"><span class="text-sm">b) Se garantiza la publicación en pocos días o semanas</span></label>
-                        <label class="option-label"><input type="radio" name="q4" value="c" class="mr-3 h-4 w-4 text-indigo-600"><span class="text-sm">c) Proceso de revisión por pares documentado</span></label>
-                        <label class="option-label"><input type="radio" name="q4" value="d" class="mr-3 h-4 w-4 text-indigo-600"><span class="text-sm">d) Indexación en bases reconocidas</span></label>
-                    </div>
-                </div>
-
-                <div class="question-card">
-                    <p class="font-semibold text-gray-800 mb-3">5. En el primer filtro editorial, un manuscrito:</p>
-                    <div class="space-y-2">
-                        <label class="option-label"><input type="radio" name="q5" value="a" class="mr-3 h-4 w-4 text-indigo-600"><span class="text-sm">a) Siempre pasa a revisión externa</span></label>
-                        <label class="option-label"><input type="radio" name="q5" value="b" class="mr-3 h-4 w-4 text-indigo-600"><span class="text-sm">b) Puede ser rechazado antes de la revisión externa</span></label>
-                        <label class="option-label"><input type="radio" name="q5" value="c" class="mr-3 h-4 w-4 text-indigo-600"><span class="text-sm">c) Nunca se rechaza sin revisión externa</span></label>
-                        <label class="option-label"><input type="radio" name="q5" value="d" class="mr-3 h-4 w-4 text-indigo-600"><span class="text-sm">d) Solo se acepta directamente</span></label>
-                    </div>
-                </div>
-
-                <div class="question-card">
-                    <p class="font-semibold text-gray-800 mb-3">6. ¿Desde cuándo aplica la confidencialidad en la revisión por pares?</p>
-                    <div class="space-y-2">
-                        <label class="option-label"><input type="radio" name="q6" value="a" class="mr-3 h-4 w-4 text-indigo-600"><span class="text-sm">a) Al publicarse el artículo</span></label>
-                        <label class="option-label"><input type="radio" name="q6" value="b" class="mr-3 h-4 w-4 text-indigo-600"><span class="text-sm">b) Al terminar la revisión</span></label>
-                        <label class="option-label"><input type="radio" name="q6" value="c" class="mr-3 h-4 w-4 text-indigo-600"><span class="text-sm">c) Desde que recibe la invitación a revisar</span></label>
-                        <label class="option-label"><input type="radio" name="q6" value="d" class="mr-3 h-4 w-4 text-indigo-600"><span class="text-sm">d) Solo durante la lectura del manuscrito</span></label>
-                    </div>
-                </div>
-
-                <div class="question-card">
-                    <p class="font-semibold text-gray-800 mb-3">7. Si el revisor tiene conflicto de interés con el manuscrito, debe:</p>
-                    <div class="space-y-2">
-                        <label class="option-label"><input type="radio" name="q7" value="a" class="mr-3 h-4 w-4 text-indigo-600"><span class="text-sm">a) Revisarlo igual</span></label>
-                        <label class="option-label"><input type="radio" name="q7" value="b" class="mr-3 h-4 w-4 text-indigo-600"><span class="text-sm">b) Rechazarlo automáticamente</span></label>
-                        <label class="option-label"><input type="radio" name="q7" value="c" class="mr-3 h-4 w-4 text-indigo-600"><span class="text-sm">c) Informar al editor y dejar que el editor decida</span></label>
-                        <label class="option-label"><input type="radio" name="q7" value="d" class="mr-3 h-4 w-4 text-indigo-600"><span class="text-sm">d) Ignorar el conflicto</span></label>
-                    </div>
-                </div>
-
-                <div class="question-card">
-                    <p class="font-semibold text-gray-800 mb-3">8. Ante un manuscrito con datos incompletos, ¿qué debe evaluar primero el revisor?</p>
-                    <div class="space-y-2">
-                        <label class="option-label"><input type="radio" name="q8" value="a" class="mr-3 h-4 w-4 text-indigo-600"><span class="text-sm">a) Si los datos faltantes son novedosos</span></label>
-                        <label class="option-label"><input type="radio" name="q8" value="b" class="mr-3 h-4 w-4 text-indigo-600"><span class="text-sm">b) Si es esencial para publicar o solo fortalecería el trabajo</span></label>
-                        <label class="option-label"><input type="radio" name="q8" value="c" class="mr-3 h-4 w-4 text-indigo-600"><span class="text-sm">c) Si el autor tiene prestigio</span></label>
-                        <label class="option-label"><input type="radio" name="q8" value="d" class="mr-3 h-4 w-4 text-indigo-600"><span class="text-sm">d) Si la revista acepta ese tipo de datos</span></label>
-                    </div>
-                </div>
-
-                <div class="question-card">
-                    <p class="font-semibold text-gray-800 mb-3">9. Si el revisor sospecha manipulación de datos en imágenes, debe:</p>
-                    <div class="space-y-2">
-                        <label class="option-label"><input type="radio" name="q9" value="a" class="mr-3 h-4 w-4 text-indigo-600"><span class="text-sm">a) Ignorarlo</span></label>
-                        <label class="option-label"><input type="radio" name="q9" value="b" class="mr-3 h-4 w-4 text-indigo-600"><span class="text-sm">b) Contactar a los autores directamente</span></label>
-                        <label class="option-label"><input type="radio" name="q9" value="c" class="mr-3 h-4 w-4 text-indigo-600"><span class="text-sm">c) Contactar al editor y solicitar nuevas imágenes de los autores</span></label>
-                        <label class="option-label"><input type="radio" name="q9" value="d" class="mr-3 h-4 w-4 text-indigo-600"><span class="text-sm">d) Publicarlo así</span></label>
-                    </div>
-                </div>
-
-                <div class="question-card">
-                    <p class="font-semibold text-gray-800 mb-3">10. Si sospechas que un manuscrito fue enviado simultáneamente a dos revistas, debes:</p>
-                    <div class="space-y-2">
-                        <label class="option-label"><input type="radio" name="q10" value="a" class="mr-3 h-4 w-4 text-indigo-600"><span class="text-sm">a) No hacer nada</span></label>
-                        <label class="option-label"><input type="radio" name="q10" value="b" class="mr-3 h-4 w-4 text-indigo-600"><span class="text-sm">b) Informar de inmediato a ambos editores</span></label>
-                        <label class="option-label"><input type="radio" name="q10" value="c" class="mr-3 h-4 w-4 text-indigo-600"><span class="text-sm">c) Contactar al autor</span></label>
-                        <label class="option-label"><input type="radio" name="q10" value="d" class="mr-3 h-4 w-4 text-indigo-600"><span class="text-sm">d) Publicarlo</span></label>
-                    </div>
-                </div>
-
-                <div class="question-card">
-                    <p class="font-semibold text-gray-800 mb-3">11. Al organizar los comentarios en una revisión, un problema de diseño se clasifica como:</p>
-                    <div class="space-y-2">
-                        <label class="option-label"><input type="radio" name="q11" value="a" class="mr-3 h-4 w-4 text-indigo-600"><span class="text-sm">a) Punto menor</span></label>
-                        <label class="option-label"><input type="radio" name="q11" value="b" class="mr-3 h-4 w-4 text-indigo-600"><span class="text-sm">b) Punto mayor, por ser una deficiencia importante del diseño</span></label>
-                        <label class="option-label"><input type="radio" name="q11" value="c" class="mr-3 h-4 w-4 text-indigo-600"><span class="text-sm">c) Comentario confidencial</span></label>
-                        <label class="option-label"><input type="radio" name="q11" value="d" class="mr-3 h-4 w-4 text-indigo-600"><span class="text-sm">d) No se reporta</span></label>
-                    </div>
-                </div>
-
-                <div class="question-card">
-                    <p class="font-semibold text-gray-800 mb-3">12. Sobre el uso de IA en la publicación, la responsabilidad recae en:</p>
-                    <div class="space-y-2">
-                        <label class="option-label"><input type="radio" name="q12" value="a" class="mr-3 h-4 w-4 text-indigo-600"><span class="text-sm">a) El editor</span></label>
-                        <label class="option-label"><input type="radio" name="q12" value="b" class="mr-3 h-4 w-4 text-indigo-600"><span class="text-sm">b) El revisor</span></label>
-                        <label class="option-label"><input type="radio" name="q12" value="c" class="mr-3 h-4 w-4 text-indigo-600"><span class="text-sm">c) Los autores del manuscrito</span></label>
-                        <label class="option-label"><input type="radio" name="q12" value="d" class="mr-3 h-4 w-4 text-indigo-600"><span class="text-sm">d) La revista</span></label>
-                    </div>
-                </div>
-
-                <div class="section-header bg-green-50 border-l-green-500 mt-6">
-                    <h2 class="font-bold text-green-800">Parte B · Emparejamiento</h2>
-                    <p class="text-xs text-green-600">1 punto cada una · 3 preguntas · Puntaje parcial por par correcto</p>
-                </div>
-
-                <div class="question-card">
-                    <p class="font-semibold text-gray-800 mb-1">13. Actores de la publicación</p>
-                    <p class="text-xs text-gray-500 mb-4">Relaciona cada rol con su función</p>
-                    <div class="space-y-3">
-                        <div class="match-row">
-                            <span class="match-left">Investiga y redacta el manuscrito</span>
-                            <div class="match-right"><select data-match="13-1"><option value="">-- Seleccionar --</option><option value="autor">Autor</option><option value="editor">Editor</option><option value="revisor">Revisor</option><option value="lector">Lector</option></select></div>
-                        </div>
-                        <div class="match-row">
-                            <span class="match-left">Garantiza la calidad y pertinencia de lo publicado</span>
-                            <div class="match-right"><select data-match="13-2"><option value="">-- Seleccionar --</option><option value="autor">Autor</option><option value="editor">Editor</option><option value="revisor">Revisor</option><option value="lector">Lector</option></select></div>
-                        </div>
-                        <div class="match-row">
-                            <span class="match-left">Representa a la comunidad en la revisión por pares</span>
-                            <div class="match-right"><select data-match="13-3"><option value="">-- Seleccionar --</option><option value="autor">Autor</option><option value="editor">Editor</option><option value="revisor">Revisor</option><option value="lector">Lector</option></select></div>
-                        </div>
-                        <div class="match-row">
-                            <span class="match-left">Es el público objetivo y continúa la discusión</span>
-                            <div class="match-right"><select data-match="13-4"><option value="">-- Seleccionar --</option><option value="autor">Autor</option><option value="editor">Editor</option><option value="revisor">Revisor</option><option value="lector">Lector</option></select></div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="question-card">
-                    <p class="font-semibold text-gray-800 mb-1">14. Sesgos potenciales</p>
-                    <p class="text-xs text-gray-500 mb-4">Relaciona cada situación con el tipo de sesgo</p>
-                    <div class="space-y-3">
-                        <div class="match-row">
-                            <span class="match-left">Se acepta con facilidad por venir de una universidad reconocida</span>
-                            <div class="match-right"><select data-match="14-1"><option value="">-- Seleccionar --</option><option value="prestigio">Sesgo de prestigio</option><option value="geografico">Sesgo geográfico</option><option value="modelo">Sesgo de modelo</option><option value="positivo">Sesgo positivo</option><option value="etnico">Sesgo étnico y de género</option></select></div>
-                        </div>
-                        <div class="match-row">
-                            <span class="match-left">El país o la institución influye en la percepción de calidad</span>
-                            <div class="match-right"><select data-match="14-2"><option value="">-- Seleccionar --</option><option value="prestigio">Sesgo de prestigio</option><option value="geografico">Sesgo geográfico</option><option value="modelo">Sesgo de modelo</option><option value="positivo">Sesgo positivo</option><option value="etnico">Sesgo étnico y de género</option></select></div>
-                        </div>
-                        <div class="match-row">
-                            <span class="match-left">Se rechaza un enfoque solo porque no es el que usa el revisor</span>
-                            <div class="match-right"><select data-match="14-3"><option value="">-- Seleccionar --</option><option value="prestigio">Sesgo de prestigio</option><option value="geografico">Sesgo geográfico</option><option value="modelo">Sesgo de modelo</option><option value="positivo">Sesgo positivo</option><option value="etnico">Sesgo étnico y de género</option></select></div>
-                        </div>
-                        <div class="match-row">
-                            <span class="match-left">Se evalúa favorablemente sin suficiente rigor</span>
-                            <div class="match-right"><select data-match="14-4"><option value="">-- Seleccionar --</option><option value="prestigio">Sesgo de prestigio</option><option value="geografico">Sesgo geográfico</option><option value="modelo">Sesgo de modelo</option><option value="positivo">Sesgo positivo</option><option value="etnico">Sesgo étnico y de género</option></select></div>
-                        </div>
-                        <div class="match-row">
-                            <span class="match-left">El género u origen del autor pesan en la evaluación</span>
-                            <div class="match-right"><select data-match="14-5"><option value="">-- Seleccionar --</option><option value="prestigio">Sesgo de prestigio</option><option value="geografico">Sesgo geográfico</option><option value="modelo">Sesgo de modelo</option><option value="positivo">Sesgo positivo</option><option value="etnico">Sesgo étnico y de género</option></select></div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="question-card">
-                    <p class="font-semibold text-gray-800 mb-1">15. Estructura del informe de revisión</p>
-                    <p class="text-xs text-gray-500 mb-4">Relaciona cada sección con su contenido</p>
-                    <div class="space-y-3">
-                        <div class="match-row">
-                            <span class="match-left">Impresión general y contenido central</span>
-                            <div class="match-right"><select data-match="15-1"><option value="">-- Seleccionar --</option><option value="resumen">Resumen</option><option value="contexto">Contexto</option><option value="critica">Crítica / evaluación</option><option value="conclusion">Conclusión</option><option value="confidencial">Comentarios confidenciales al editor</option></select></div>
-                        </div>
-                        <div class="match-row">
-                            <span class="match-left">Problema o área del manuscrito</span>
-                            <div class="match-right"><select data-match="15-2"><option value="">-- Seleccionar --</option><option value="resumen">Resumen</option><option value="contexto">Contexto</option><option value="critica">Crítica / evaluación</option><option value="conclusion">Conclusión</option><option value="confidencial">Comentarios confidenciales al editor</option></select></div>
-                        </div>
-                        <div class="match-row">
-                            <span class="match-left">Fortalezas, debilidades y puntos numerados</span>
-                            <div class="match-right"><select data-match="15-3"><option value="">-- Seleccionar --</option><option value="resumen">Resumen</option><option value="contexto">Contexto</option><option value="critica">Crítica / evaluación</option><option value="conclusion">Conclusión</option><option value="confidencial">Comentarios confidenciales al editor</option></select></div>
-                        </div>
-                        <div class="match-row">
-                            <span class="match-left">Cierre que conecta con la recomendación</span>
-                            <div class="match-right"><select data-match="15-4"><option value="">-- Seleccionar --</option><option value="resumen">Resumen</option><option value="contexto">Contexto</option><option value="critica">Crítica / evaluación</option><option value="conclusion">Conclusión</option><option value="confidencial">Comentarios confidenciales al editor</option></select></div>
-                        </div>
-                        <div class="match-row">
-                            <span class="match-left">Posible mala conducta o conflictos de interés</span>
-                            <div class="match-right"><select data-match="15-5"><option value="">-- Seleccionar --</option><option value="resumen">Resumen</option><option value="contexto">Contexto</option><option value="critica">Crítica / evaluación</option><option value="conclusion">Conclusión</option><option value="confidencial">Comentarios confidenciales al editor</option></select></div>
-                        </div>
-                    </div>
-                </div>
-
-                <button type="button" id="submit-btn" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-4 px-6 rounded-xl transition-colors border border-indigo-700">
-                    Entregar Examen
-                </button>
+            <form id="exam-form">
+                <!-- Las páginas se generan dinámicamente con JavaScript -->
             </form>
+
+            <!-- Botones de navegación -->
+            <div class="flex gap-3 mt-6 no-print">
+                <button type="button" id="prev-btn" class="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-800 font-semibold py-3.5 px-4 rounded-xl disabled:opacity-40 disabled:cursor-not-allowed transition-colors border border-gray-300">
+                    ← Anterior
+                </button>
+                <button type="button" id="next-btn" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3.5 px-4 rounded-xl transition-colors border border-indigo-700">
+                    Siguiente →
+                </button>
+                <button type="button" id="submit-btn" class="flex-1 bg-green-600 hover:bg-green-700 text-white font-bold py-3.5 px-4 rounded-xl transition-colors border border-green-700" style="display:none;">
+                    ✓ Entregar Examen
+                </button>
+            </div>
         </div>
     </div>
 
@@ -576,7 +359,7 @@
                     </svg>
                     <div class="absolute inset-0 flex flex-col items-center justify-center">
                         <p class="text-5xl font-bold text-gray-800" id="annulled-score">0</p>
-                        <p class="text-sm text-gray-500 mt-1">/15</p>
+                        <p class="text-sm text-gray-500 mt-1">/30</p>
                     </div>
                 </div>
                 <p class="text-center text-2xl font-bold text-red-600 mb-1" id="annulled-level">REPROBADO</p>
@@ -597,15 +380,6 @@
             <div class="bg-white rounded-2xl shadow-md p-6 mb-6 border border-gray-300">
                 <h3 class="font-bold text-gray-800 mb-3">Resultado por sección</h3>
                 <div id="annulled-sections" class="space-y-3"></div>
-            </div>
-
-            <div class="bg-white rounded-2xl shadow-md p-6 mb-6 border border-gray-300">
-                <h3 class="font-bold text-gray-800 mb-2">Análisis de Resultados por Tema</h3>
-                <p class="text-sm text-gray-600 mb-3">Basado en tus respuestas, estas son las áreas con mayor y menor dominio:</p>
-                <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 text-sm text-gray-700">
-                    <p class="font-semibold text-blue-800 mb-1">Retroalimentación completa disponible:</p>
-                    <p>Descarga el PDF para ver cada pregunta con tu respuesta, la respuesta correcta y la justificación detallada.</p>
-                </div>
             </div>
 
             <button id="annulled-download-pdf" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 px-6 rounded-xl mb-6 transition-colors border border-blue-700">
@@ -641,7 +415,7 @@
                     </svg>
                     <div class="absolute inset-0 flex flex-col items-center justify-center">
                         <p class="text-5xl font-bold text-gray-800" id="result-score">0</p>
-                        <p class="text-sm text-gray-500 mt-1">/<span id="result-total">15</span></p>
+                        <p class="text-sm text-gray-500 mt-1">/<span id="result-total">30</span></p>
                     </div>
                 </div>
                 <p class="text-center text-2xl font-bold mb-1" id="result-level">APROBADO</p>
@@ -662,15 +436,6 @@
             <div class="bg-white rounded-2xl shadow-md p-6 mb-6 border border-gray-300">
                 <h3 class="font-bold text-gray-800 mb-3">Resultado por sección</h3>
                 <div id="result-sections" class="space-y-3"></div>
-            </div>
-
-            <div class="bg-white rounded-2xl shadow-md p-6 mb-6 border border-gray-300">
-                <h3 class="font-bold text-gray-800 mb-2">Análisis de Resultados por Tema</h3>
-                <p class="text-sm text-gray-600 mb-3">Basado en tus respuestas, estas son las áreas con mayor y menor dominio:</p>
-                <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 text-sm text-gray-700">
-                    <p class="font-semibold text-blue-800 mb-1">Retroalimentación completa disponible:</p>
-                    <p>Descarga el PDF para ver cada pregunta con tu respuesta, la respuesta correcta y la justificación detallada.</p>
-                </div>
             </div>
 
             <button id="result-download-pdf" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 px-6 rounded-xl mb-6 transition-colors border border-blue-700">
@@ -698,12 +463,12 @@
         <div class="pdf-report">
             <div class="report-header">
                 <h1>REPORTE DE EXAMEN DE CONOCIMIENTO</h1>
-                <h2>Publicación Científica y Revisión por Pares - 2026</h2>
+                <h2>Metodología de la Investigación — INV-0105 · Repechaje</h2>
             </div>
 
             <div class="report-score-box" id="pdf-score-box">
                 <div class="score-label">Calificación Final</div>
-                <div class="score-value" id="pdf-score">0/15</div>
+                <div class="score-value" id="pdf-score">0/30</div>
                 <div class="score-subtitle" id="pdf-percentage">0% de acierto</div>
             </div>
 
@@ -720,18 +485,18 @@
             </div>
 
             <div class="report-section">
-                <div class="report-section-title">Parte A · Opción Múltiple</div>
+                <div class="report-section-title">Parte I · Emparejamiento</div>
                 <table class="report-table">
-                    <thead><tr><th style="width:5%;">#</th><th style="width:35%;">Pregunta</th><th style="width:18%;">Tu Respuesta</th><th style="width:18%;">Correcta</th><th style="width:24%;">Justificación</th></tr></thead>
-                    <tbody id="pdf-partA-table"></tbody>
+                    <thead><tr><th style="width:5%;">#</th><th style="width:40%;">Enunciado</th><th style="width:27%;">Tu Respuesta</th><th style="width:28%;">Correcta</th></tr></thead>
+                    <tbody id="pdf-partI-table"></tbody>
                 </table>
             </div>
 
             <div class="report-section">
-                <div class="report-section-title">Parte B · Emparejamiento</div>
+                <div class="report-section-title">Parte II · Opción Múltiple</div>
                 <table class="report-table">
-                    <thead><tr><th style="width:5%;">#</th><th style="width:45%;">Enunciado</th><th style="width:25%;">Tu Respuesta</th><th style="width:25%;">Correcta</th></tr></thead>
-                    <tbody id="pdf-partB-table"></tbody>
+                    <thead><tr><th style="width:5%;">#</th><th style="width:30%;">Pregunta</th><th style="width:20%;">Tu Respuesta</th><th style="width:20%;">Correcta</th><th style="width:25%;">Justificación</th></tr></thead>
+                    <tbody id="pdf-partII-table"></tbody>
                 </table>
             </div>
 
@@ -749,7 +514,8 @@
     <div id="confirm-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-md w-full p-6 border border-gray-300">
             <h3 class="text-xl font-bold mb-4 text-gray-800">¿Confirmar entrega?</h3>
-            <p class="text-gray-600 mb-6 text-sm">Una vez entregado, no podrás modificar tus respuestas. Este es tu único intento.</p>
+            <p class="text-gray-600 mb-3 text-sm" id="confirm-text">Una vez entregado, no podrás modificar tus respuestas. Este es tu único intento.</p>
+            <div id="confirm-warning" class="hidden mb-4 p-3 bg-amber-50 border border-amber-300 rounded-lg text-sm text-amber-800"></div>
             <div class="flex gap-3">
                 <button id="cancel-submit" class="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-800 font-semibold py-2 px-4 rounded-lg border border-gray-300">Cancelar</button>
                 <button id="confirm-submit" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2 px-4 rounded-lg border border-indigo-700">Sí, entregar</button>
@@ -764,84 +530,148 @@
     (function() {
         'use strict';
 
+        // ============================================================
+        //  DATOS DEL EXAMEN
+        // ============================================================
+        // NOTA: Se añade 'type' a las preguntas de emparejamiento.
+        // 'dragdrop' = arrastrar y soltar; 'select' = menú desplegable.
+        const MATCHING_QUESTIONS = [
+            {
+                id: 'm1',
+                type: 'dragdrop',
+                title: '1. Relacione cada diseño de investigación con su descripción.',
+                leftItems: [
+                    { id: 'm1-1', text: 'Diseño experimental', correct: 'a' },
+                    { id: 'm1-2', text: 'Diseño cuasiexperimental', correct: 'b' },
+                    { id: 'm1-3', text: 'Diseño transversal', correct: 'c' },
+                    { id: 'm1-4', text: 'Diseño longitudinal de panel', correct: 'd' },
+                    { id: 'm1-5', text: 'Diseño etnográfico', correct: 'e' }
+                ],
+                options: [
+                    { value: 'a', text: 'Manipula la variable independiente y asigna los grupos al azar.' },
+                    { value: 'b', text: 'Manipula la variable, pero trabaja con grupos ya formados, sin asignación al azar.' },
+                    { value: 'c', text: 'Recoge los datos en un único momento del tiempo.' },
+                    { value: 'd', text: 'Mide a los mismos participantes en varios momentos.' },
+                    { value: 'e', text: 'Describe y analiza la cultura de un grupo en su ambiente natural.' }
+                ],
+                feedback: 'El azar distingue al experimental del cuasiexperimental; el número de momentos distingue al transversal del longitudinal.'
+            },
+            {
+                id: 'm2',
+                type: 'dragdrop',
+                title: '2. Relacione cada tipo de muestreo con la situación que lo describe.',
+                leftItems: [
+                    { id: 'm2-1', text: 'Aleatorio simple', correct: 'a' },
+                    { id: 'm2-2', text: 'Sistemático', correct: 'b' },
+                    { id: 'm2-3', text: 'Estratificado', correct: 'c' },
+                    { id: 'm2-4', text: 'Por conglomerados', correct: 'd' },
+                    { id: 'm2-5', text: 'Por conveniencia', correct: 'e' }
+                ],
+                options: [
+                    { value: 'a', text: 'Se sortean 120 pacientes de una lista numerada de 900.' },
+                    { value: 'b', text: 'De una lista de 1000 afiliados se elige al azar el primero y luego cada 10.º.' },
+                    { value: 'c', text: 'Se sortea una muestra proporcional dentro de cada carrera de una facultad.' },
+                    { value: 'd', text: 'Se sortean 5 colegios y se evalúa a todos sus estudiantes.' },
+                    { value: 'e', text: 'Se encuesta a las primeras 50 personas que llegan a una feria de salud y aceptan.' }
+                ],
+                feedback: 'Los cuatro primeros son probabilísticos porque parten de una lista o de unidades que se sortean; el de conveniencia no.'
+            },
+            {
+                id: 'm3',
+                type: 'dragdrop',
+                title: '3. Relacione cada técnica de recolección con el instrumento que le corresponde.',
+                leftItems: [
+                    { id: 'm3-1', text: 'Encuesta', correct: 'a' },
+                    { id: 'm3-2', text: 'Entrevista', correct: 'b' },
+                    { id: 'm3-3', text: 'Observación', correct: 'c' },
+                    { id: 'm3-4', text: 'Revisión de historias clínicas', correct: 'd' },
+                    { id: 'm3-5', text: 'Medición de actitudes', correct: 'e' }
+                ],
+                options: [
+                    { value: 'a', text: 'Cuestionario' },
+                    { value: 'b', text: 'Guía de entrevista' },
+                    { value: 'c', text: 'Lista de cotejo' },
+                    { value: 'd', text: 'Ficha de registro de datos' },
+                    { value: 'e', text: 'Escala Likert' }
+                ],
+                feedback: 'La técnica es el procedimiento; el instrumento es el recurso concreto para registrar los datos.'
+            },
+            {
+                id: 'm4',
+                type: 'select', // Esta se mantiene con menú de selección
+                title: '4. Relacione cada elemento del planteamiento con su definición.',
+                leftItems: [
+                    { id: 'm4-1', text: 'Problema de investigación', correct: 'a' },
+                    { id: 'm4-2', text: 'Pregunta de investigación', correct: 'b' },
+                    { id: 'm4-3', text: 'Objetivo general', correct: 'c' },
+                    { id: 'm4-4', text: 'Hipótesis', correct: 'd' },
+                    { id: 'm4-5', text: 'Variable dependiente', correct: 'e' }
+                ],
+                options: [
+                    { value: 'a', text: 'Situación de salud o de conocimiento que requiere ser estudiada.' },
+                    { value: 'b', text: 'Enunciado que define exactamente lo que se desea conocer.' },
+                    { value: 'c', text: 'Enunciado de lo que se espera lograr, con acción, variable, población, lugar y temporalidad.' },
+                    { value: 'd', text: 'Explicación tentativa de la relación entre variables.' },
+                    { value: 'e', text: 'La que se mide como resultado o efecto.' }
+                ],
+                feedback: 'Problema, pregunta y objetivo deben ser coherentes entre sí.'
+            }
+        ];
+
+        const MC_QUESTIONS = [
+            { id: 'q5', text: '¿Qué distingue al conocimiento científico del conocimiento empírico?', options: [ {value:'a', text:'Es sistemático y puede verificarse mediante el método científico.'}, {value:'b', text:'Se basa en la tradición y en la experiencia personal.'}, {value:'c', text:'Es una opinión respaldada por una autoridad.'}, {value:'d', text:'No necesita comprobación si lo afirma un experto.'} ], correct: 'a', justification: 'El conocimiento científico se obtiene con un método y puede comprobarse.' },
+            { id: 'q6', text: '¿Cuál de estas fuentes es literatura gris?', options: [ {value:'a', text:'Un artículo original en una revista indexada en SciELO.'}, {value:'b', text:'Una tesis de grado almacenada en un repositorio universitario.'}, {value:'c', text:'Un artículo de revisión publicado en PubMed.'}, {value:'d', text:'Un capítulo de un libro de una editorial académica.'} ], correct: 'b', justification: 'La literatura gris no pasa por los circuitos comerciales de publicación: tesis, informes institucionales y resúmenes de congresos.' },
+            { id: 'q7', text: 'En el estilo Vancouver, las citas dentro del texto se numeran:', options: [ {value:'a', text:'Por orden alfabético de los autores.'}, {value:'b', text:'Por orden de primera aparición en el texto.'}, {value:'c', text:'Por año de publicación, de la más antigua a la más reciente.'}, {value:'d', text:'Por tipo de fuente: primero libros y luego artículos.'} ], correct: 'b', justification: 'En Vancouver el número se asigna cuando la fuente aparece por primera vez y se mantiene en todo el documento.' },
+            { id: 'q8', text: '¿Cuál referencia sigue la estructura de un artículo en estilo Vancouver?', options: [ {value:'a', text:'Pérez, J. (2023). Consumo de infusiones en universitarios. Revista Boliviana de Salud, 10(2), 15-22.'}, {value:'b', text:'Pérez J, Rojas M. Consumo de infusiones en universitarios. Rev Bol Salud. 2023;10(2):15-22.'}, {value:'c', text:'2023. Pérez J y Rojas M. Rev Bol Salud, Consumo de infusiones en universitarios, vol. 10.'}, {value:'d', text:'Consumo de infusiones en universitarios, por Pérez y Rojas, publicado en 2023.'} ], correct: 'b', justification: 'Vancouver usa apellido e iniciales sin puntos, título, revista abreviada, año, volumen(número) y páginas. La primera opción es estilo APA.' },
+            { id: 'q9', text: 'Delimitar el problema de investigación consiste en precisar:', options: [ {value:'a', text:'Los resultados que se esperan obtener.'}, {value:'b', text:'La población, el lugar y el tiempo en que se estudiará.'}, {value:'c', text:'Los recursos económicos del estudio.'}, {value:'d', text:'La hipótesis y las variables del estudio.'} ], correct: 'b', justification: 'La delimitación fija a quién, dónde y cuándo se refiere el problema.' },
+            { id: 'q10', text: '¿Cuál es una pregunta de investigación descriptiva bien formulada?', options: [ {value:'a', text:'¿Es malo tomar manzanilla todos los días?'}, {value:'b', text:'¿Por qué la manzanilla es mejor que el anís?'}, {value:'c', text:'¿Cuál es la frecuencia de consumo de infusión de manzanilla en estudiantes de primer semestre de Bioquímica y Farmacia de la UPDS durante la gestión 2026?'}, {value:'d', text:'¿Se debería prohibir la venta de infusiones en Bolivia?'} ], correct: 'c', justification: 'Una pregunta descriptiva indica qué variable se describe y en qué población, lugar y tiempo.' },
+            { id: 'q11', text: '¿Cuál objetivo general tiene los cinco elementos: acción, variable, población, lugar y temporalidad?', options: [ {value:'a', text:'Determinar la automedicación con antibióticos.'}, {value:'b', text:'Analizar, describir y comparar la automedicación en adultos de Santa Cruz en 2026.'}, {value:'c', text:'Determinar la frecuencia de automedicación con antibióticos en adultos que compran en mercados de Santa Cruz de la Sierra durante el segundo semestre de 2026.'}, {value:'d', text:'Se pretende conocer cómo se automedican los adultos.'} ], correct: 'c', justification: 'La primera opción omite población, lugar y tiempo; la segunda usa varios verbos; la cuarta no inicia con un verbo en infinitivo.' },
+            { id: 'q12', text: '¿Cuál es un objetivo específico con un solo verbo en infinitivo y medible?', options: [ {value:'a', text:'Mejorar la salud de los estudiantes.'}, {value:'b', text:'Identificar la frecuencia semanal de consumo de bebidas energizantes.'}, {value:'c', text:'Identificar, analizar y comparar el consumo de bebidas energizantes.'}, {value:'d', text:'Se identificará el consumo de bebidas energizantes.'} ], correct: 'b', justification: 'Cada objetivo específico lleva una sola acción, en infinitivo, y debe poder verificarse.' },
+            { id: 'q13', text: 'En la hipótesis «A mayor consumo de bebidas energizantes, mayor frecuencia cardiaca», ¿cuál es la variable independiente (VI) y cuál la dependiente (VD)?', options: [ {value:'a', text:'VI: frecuencia cardiaca; VD: consumo de bebidas energizantes.'}, {value:'b', text:'VI: consumo de bebidas energizantes; VD: frecuencia cardiaca.'}, {value:'c', text:'VI: los estudiantes; VD: el consumo de bebidas energizantes.'}, {value:'d', text:'Ambas son variables independientes.'} ], correct: 'b', justification: 'La VI es la que se supone causa o explica; la VD es el resultado que se mide.' },
+            { id: 'q14', text: 'En un estudio sobre consumo de café y rendimiento académico, el nivel de estrés puede alterar la relación entre ambas sin ser el foco del estudio. Esa variable se llama:', options: [ {value:'a', text:'Dependiente.'}, {value:'b', text:'Independiente.'}, {value:'c', text:'Interviniente (confusora).'}, {value:'d', text:'Constante.'} ], correct: 'c', justification: 'La variable interviniente o confusora influye en la relación entre la VI y la VD.' },
+            { id: 'q15', text: 'Se realizan entrevistas en profundidad a 10 mujeres sobre su experiencia con el uso de plantas medicinales durante el embarazo, sin medición numérica. ¿Qué enfoque corresponde?', options: [ {value:'a', text:'Cuantitativo.'}, {value:'b', text:'Cualitativo.'}, {value:'c', text:'Mixto.'}, {value:'d', text:'Experimental.'} ], correct: 'b', justification: 'El enfoque cualitativo explora experiencias y significados sin medición numérica.' },
+            { id: 'q16', text: 'Un estudio busca determinar si existe relación entre las horas de sueño y el rendimiento académico. ¿Qué alcance tiene?', options: [ {value:'a', text:'Exploratorio.'}, {value:'b', text:'Descriptivo.'}, {value:'c', text:'Correlacional.'}, {value:'d', text:'Explicativo.'} ], correct: 'c', justification: 'El alcance correlacional evalúa la relación entre dos o más variables sin atribuir causa.' },
+            { id: 'q17', text: 'Se mide la adherencia al tratamiento de los mismos 80 pacientes hipertensos al inicio, a los 3 y a los 6 meses, sin intervenir. ¿Qué diseño corresponde?', options: [ {value:'a', text:'No experimental transversal.'}, {value:'b', text:'No experimental longitudinal de panel.'}, {value:'c', text:'Experimental con grupo control.'}, {value:'d', text:'Cuasiexperimental.'} ], correct: 'b', justification: 'Se mide a los mismos participantes en varios momentos y no se manipula ninguna variable.' },
+            { id: 'q18', text: 'Dos paralelos ya conformados de Farmacia: a uno se le aplica una guía didáctica nueva y al otro no, y se compara su rendimiento. ¿Qué diseño es?', options: [ {value:'a', text:'Experimental, porque hay dos grupos.'}, {value:'b', text:'Cuasiexperimental, porque los grupos ya estaban formados.'}, {value:'c', text:'Transversal descriptivo.'}, {value:'d', text:'Etnográfico.'} ], correct: 'b', justification: 'Se manipula la guía, pero no hubo asignación al azar de los estudiantes.' },
+            { id: 'q19', text: 'La variable «nivel de conocimiento sobre riesgos» (bajo, medio, alto) es:', options: [ {value:'a', text:'Cualitativa nominal.'}, {value:'b', text:'Cualitativa ordinal.'}, {value:'c', text:'Cuantitativa de intervalo.'}, {value:'d', text:'Cuantitativa de razón.'} ], correct: 'b', justification: 'Las categorías tienen orden, pero no distancias iguales entre ellas.' },
+            { id: 'q20', text: 'Se estudia a 60 de los 640 estudiantes inscritos en una carrera. Esos 60 estudiantes constituyen:', options: [ {value:'a', text:'La población.'}, {value:'b', text:'La muestra.'}, {value:'c', text:'El marco muestral.'}, {value:'d', text:'El censo.'} ], correct: 'b', justification: 'La muestra es el subconjunto de la población que se estudia.' },
+            { id: 'q21', text: 'Un equipo de investigación invita a responder a los 30 estudiantes de un grupo. ¿Qué abordaje corresponde?', options: [ {value:'a', text:'Un muestreo estratificado.'}, {value:'b', text:'Un censo, sin necesidad de calcular la muestra.'}, {value:'c', text:'Un muestreo por conglomerados.'}, {value:'d', text:'Un muestreo de bola de nieve.'} ], correct: 'b', justification: 'Si la población es pequeña y accesible, se estudia a todos sus integrantes.' },
+            { id: 'q22', text: 'Se quiere describir la automedicación en personas que compran en un mercado y no existe ningún registro de ellas. ¿Qué muestreo es el más viable?', options: [ {value:'a', text:'Aleatorio simple.'}, {value:'b', text:'Sistemático.'}, {value:'c', text:'Por conveniencia, porque no hay una lista de la población.'}, {value:'d', text:'Estratificado, porque hay hombres y mujeres.'} ], correct: 'c', justification: 'Los muestreos probabilísticos requieren un marco muestral; sin lista se recurre a un muestreo no probabilístico.' },
+            { id: 'q23', text: 'Una facultad tiene 500 estudiantes. Para estimar una proporción con 95 % de confianza (Z = 1,96), error del 5 % y p = q = 0,5, ¿qué tamaño de muestra se obtiene? Fórmula: n = N·Z²·p·q / [e²(N–1) + Z²·p·q]. Redondee hacia arriba.', options: [ {value:'a', text:'217'}, {value:'b', text:'218'}, {value:'c', text:'385'}, {value:'d', text:'250'} ], correct: 'b', justification: 'n = 500 × 3,8416 × 0,25 / (0,0025 × 499 + 0,9604) = 217,49, que se redondea a 218.' },
+            { id: 'q24', text: 'La población de adultos de un departamento es muy grande y desconocida. Con Z = 1,96, p = 0,5 y error del 5 %, ¿cuál es el tamaño de muestra? Fórmula: n = Z²·p·q / e². Redondee hacia arriba.', options: [ {value:'a', text:'384'}, {value:'b', text:'385'}, {value:'c', text:'196'}, {value:'d', text:'400'} ], correct: 'b', justification: 'n = 3,8416 × 0,25 / 0,0025 = 384,16, que se redondea a 385.' },
+            { id: 'q25', text: 'Se calculó una muestra de 300 personas y se espera un 10 % de no respuesta. ¿Cuál es la muestra ajustada? Fórmula: n ajustada = n / (1 – tasa de no respuesta). Redondee hacia arriba.', options: [ {value:'a', text:'330'}, {value:'b', text:'333'}, {value:'c', text:'334'}, {value:'d', text:'270'} ], correct: 'c', justification: '300 / 0,90 = 333,33, que se redondea a 334.' },
+            { id: 'q26', text: '¿Cuál es una definición operacional de «anemia en embarazadas»?', options: [ {value:'a', text:'Enfermedad en la que la sangre no transporta suficiente oxígeno.'}, {value:'b', text:'Hemoglobina menor a 11 g/dL en un hemograma del primer control prenatal.'}, {value:'c', text:'Problema frecuente y grave en mujeres bolivianas.'}, {value:'d', text:'Estado de cansancio durante el embarazo.'} ], correct: 'b', justification: 'La definición operacional indica cómo se medirá la variable, con instrumento, unidad y criterio.' },
+            { id: 'q27', text: '¿Qué error tiene la pregunta «¿No cree usted que los medicamentos genéricos son de menor calidad?»?', options: [ {value:'a', text:'Es una pregunta doble.'}, {value:'b', text:'Es sugestiva: induce la respuesta.'}, {value:'c', text:'Tiene categorías de respuesta traslapadas.'}, {value:'d', text:'Usa términos técnicos que nadie entiende.'} ], correct: 'b', justification: 'Una pregunta sugestiva orienta al encuestado hacia una respuesta. Debe redactarse de forma neutral.' },
+            { id: 'q28', text: '¿Para qué sirve la prueba piloto de un cuestionario?', options: [ {value:'a', text:'Para obtener los resultados finales del estudio.'}, {value:'b', text:'Para detectar preguntas confusas y ajustar el instrumento antes de aplicarlo.'}, {value:'c', text:'Para reemplazar el consentimiento informado.'}, {value:'d', text:'Para aumentar el tamaño de la muestra.'} ], correct: 'b', justification: 'El piloto se aplica a personas que no forman parte de la muestra y sus datos no se usan en el análisis final.' },
+            { id: 'q29', text: 'Antes de responder una encuesta, se explica a los estudiantes el propósito, los riesgos y el uso de los datos, y que pueden retirarse sin consecuencias. ¿Qué requisito ético se cumple?', options: [ {value:'a', text:'Aprobación del comité de ética.'}, {value:'b', text:'Consentimiento informado.'}, {value:'c', text:'Declaración de conflictos de interés.'}, {value:'d', text:'Anonimización de la base de datos.'} ], correct: 'b', justification: 'El consentimiento informado garantiza una participación voluntaria y con información suficiente.' },
+            { id: 'q30', text: 'Para resumir la edad (variable cuantitativa) de los participantes en un estudio descriptivo se usan, con mayor frecuencia:', options: [ {value:'a', text:'Media y desviación estándar.'}, {value:'b', text:'Solo porcentajes de cada categoría nominal.'}, {value:'c', text:'El coeficiente de Kappa.'}, {value:'d', text:'La prueba de chi cuadrado.'} ], correct: 'a', justification: 'Las variables cuantitativas se resumen con medidas de tendencia central y dispersión; las cualitativas, con frecuencias y porcentajes.' }
+        ];
+
+        // ============================================================
+        //  CONFIGURACIÓN
+        // ============================================================
         const CONFIG = {
-            timeLimit: 15 * 60,
+            timeLimit: 45 * 60, // 45 minutos
+            timeWindow: {
+                enabled: true,
+                startHour: 11, // Modificado a las 11 AM
+                startMinute: 0,
+                endHour: 12,   // Cierre a las 12 PM
+                endMinute: 0
+            },
+            devMode: false,
             maxExits: 0,
-            correctPartA: {
-                q1: 'b', q2: 'd', q3: 'b', q4: 'b', q5: 'b', q6: 'c',
-                q7: 'c', q8: 'b', q9: 'c', q10: 'b', q11: 'b', q12: 'c'
-            },
-            correctPartB: {
-                '13-1': 'autor', '13-2': 'editor', '13-3': 'revisor', '13-4': 'lector',
-                '14-1': 'prestigio', '14-2': 'geografico', '14-3': 'modelo', '14-4': 'positivo', '14-5': 'etnico',
-                '15-1': 'resumen', '15-2': 'contexto', '15-3': 'critica', '15-4': 'conclusion', '15-5': 'confidencial'
-            },
-            questionTexts: {
-                q1: 'Al elegir la revista, ¿qué se debe considerar primero?',
-                q2: '¿Qué NO se debe hacer al buscar opciones de revistas?',
-                q3: 'Respecto a revistas sospechosas, ¿cuál es correcta?',
-                q4: '¿Cuál es una señal de alerta de revista depredadora?',
-                q5: 'En el primer filtro editorial, un manuscrito:',
-                q6: '¿Desde cuándo aplica la confidencialidad?',
-                q7: 'Si el revisor tiene conflicto de interés, debe:',
-                q8: 'Ante datos incompletos, ¿qué evaluar primero?',
-                q9: 'Si sospecha manipulación de imágenes, debe:',
-                q10: 'Si sospecha envío simultáneo, debe:',
-                q11: 'Un problema de diseño se clasifica como:',
-                q12: 'Sobre el uso de IA, la responsabilidad recae en:'
-            },
-            answerTexts: {
-                q1:  { a: 'El factor de impacto', b: 'Su alcance (scope) y público objetivo', c: 'La rapidez', d: 'El costo del APC' },
-                q2:  { a: 'Verificar indexación', b: 'Consultar colegas', c: 'Revisar alcance', d: 'Aceptar la primera invitación por correo' },
-                q3:  { a: 'Todas con APC son depredadoras', b: 'Cobrar APC con transparencia no la hace depredadora', c: 'Todas OA son depredadoras', d: 'No existen depredadoras' },
-                q4:  { a: 'Comité editorial reconocido', b: 'Publicación garantizada en pocos días', c: 'Revisión documentada', d: 'Indexación reconocida' },
-                q5:  { a: 'Siempre pasa a revisión', b: 'Puede ser rechazado antes de revisión externa', c: 'Nunca se rechaza', d: 'Solo se acepta' },
-                q6:  { a: 'Al publicarse', b: 'Al terminar revisión', c: 'Desde la invitación a revisar', d: 'Durante la lectura' },
-                q7:  { a: 'Revisarlo igual', b: 'Rechazarlo automáticamente', c: 'Informar al editor y dejar que decida', d: 'Ignorar' },
-                q8:  { a: 'Si son novedosos', b: 'Si es esencial publicar o solo fortalecer', c: 'Si el autor tiene prestigio', d: 'Si la revista acepta' },
-                q9:  { a: 'Ignorarlo', b: 'Contactar autores directamente', c: 'Contactar al editor y solicitar nuevas imágenes', d: 'Publicarlo' },
-                q10: { a: 'No hacer nada', b: 'Informar a ambos editores', c: 'Contactar al autor', d: 'Publicarlo' },
-                q11: { a: 'Punto menor', b: 'Punto mayor por deficiencia importante', c: 'Comentario confidencial', d: 'No se reporta' },
-                q12: { a: 'El editor', b: 'El revisor', c: 'Los autores del manuscrito', d: 'La revista' }
-            },
-            justifications: {
-                q1:  'El scope y público objetivo son los criterios primordiales para elegir la revista adecuada.',
-                q2:  'Aceptar la primera invitación con promesa de publicación rápida es la señal más clara de depredación.',
-                q3:  'Cobrar APC con transparencia es legítimo; el problema es la falta de transparencia y proceso editorial.',
-                q4:  'Garantizar publicación en pocos días es la señal de alerta más clásica de revistas depredadoras.',
-                q5:  'El editor puede hacer desk-reject (rechazo sin revisión externa) por falta de pertinencia o calidad.',
-                q6:  'La confidencialidad comienza desde el momento en que el revisor recibe la invitación.',
-                q7:  'El revisor debe declarar el conflicto al editor; el editor decide si lo reemplaza o no.',
-                q8:  'El revisor debe juzgar si los datos faltantes son esenciales para la validez o solo mejorarían el trabajo.',
-                q9:  'La sospecha se reporta al editor; no se contacta directamente al autor.',
-                q10: 'El envío simultáneo es una falta ética grave; debe informarse a ambos editores.',
-                q11: 'Un problema de diseño es una deficiencia estructural, por lo que es un punto mayor.',
-                q12: 'La responsabilidad ética y legal del contenido siempre recae en los autores.'
-            },
-            partBTexts: {
-                '13-1': { text: 'Investiga y redacta el manuscrito', correct: 'Autor' },
-                '13-2': { text: 'Garantiza la calidad y pertinencia de lo publicado', correct: 'Editor' },
-                '13-3': { text: 'Representa a la comunidad en la revisión por pares', correct: 'Revisor' },
-                '13-4': { text: 'Es el público objetivo y continúa la discusión', correct: 'Lector' },
-                '14-1': { text: 'Se acepta con facilidad por venir de universidad reconocida', correct: 'Sesgo de prestigio' },
-                '14-2': { text: 'El país o institución influye en la percepción de calidad', correct: 'Sesgo geográfico' },
-                '14-3': { text: 'Se rechaza porque no es el enfoque del revisor', correct: 'Sesgo de modelo' },
-                '14-4': { text: 'Se evalúa favorablemente sin suficiente rigor', correct: 'Sesgo positivo' },
-                '14-5': { text: 'El género u origen del autor pesan en la evaluación', correct: 'Sesgo étnico y de género' },
-                '15-1': { text: 'Impresión general y contenido central', correct: 'Resumen' },
-                '15-2': { text: 'Problema o área del manuscrito', correct: 'Contexto' },
-                '15-3': { text: 'Fortalezas, debilidades y puntos numerados', correct: 'Crítica / evaluación' },
-                '15-4': { text: 'Cierre que conecta con la recomendación', correct: 'Conclusión' },
-                '15-5': { text: 'Posible mala conducta o conflictos de interés', correct: 'Comentarios confidenciales al editor' }
-            },
+            totalPages: MATCHING_QUESTIONS.length + MC_QUESTIONS.length,
+            totalItems: MATCHING_QUESTIONS.length + MC_QUESTIONS.length,
             storageKeys: {
-                progress: 'upds_pub_exam_progress_v13',
-                result: 'upds_pub_exam_result_v13'
+                progress: 'upds_inv0105_exam_progress_v1',
+                result: 'upds_inv0105_exam_result_v1'
             }
         };
 
         const state = {
             currentScreen: 'start',
+            currentPage: 0,
             isActive: false,
             isSubmitted: false,
             isAnnulled: false,
@@ -850,7 +680,7 @@
             timerInterval: null,
             startTime: null,
             answers: {},
-            score: { correct: 0, total: 15, percentage: 0, partA: 0, partB: 0 },
+            score: { correct: 0, total: 30, percentage: 0, partI: 0, partII: 0 },
             studentName: '',
             studentEmail: '',
             startDateTime: '',
@@ -861,11 +691,15 @@
         const $ = (id) => document.getElementById(id);
         const dom = {
             screens: {
+                closed: $('screen-closed'),
                 start: $('screen-start'),
                 exam: $('screen-exam'),
                 annulled: $('screen-annulled'),
                 result: $('screen-result')
             },
+            closedTitle: $('closed-title'),
+            closedMessage: $('closed-message'),
+            closedHint: $('closed-hint'),
             studentName: $('student-name'),
             studentEmail: $('student-email'),
             studentDatetime: $('student-datetime'),
@@ -875,9 +709,15 @@
             progressBar: $('progress-bar'),
             answeredCount: $('answered-count'),
             exitCount: $('exit-count'),
+            currentQ: $('current-q'),
+            totalQ: $('total-q'),
             examForm: $('exam-form'),
+            prevBtn: $('prev-btn'),
+            nextBtn: $('next-btn'),
             submitBtn: $('submit-btn'),
             confirmModal: $('confirm-modal'),
+            confirmText: $('confirm-text'),
+            confirmWarning: $('confirm-warning'),
             cancelSubmit: $('cancel-submit'),
             confirmSubmit: $('confirm-submit'),
             saveNotification: $('save-notification'),
@@ -901,25 +741,46 @@
             pdfContent: $('pdf-content')
         };
 
-        function showScreen(name) {
-            Object.values(dom.screens).forEach(s => s.classList.remove('active'));
-            dom.screens[name].classList.add('active');
-            state.currentScreen = name;
-            window.scrollTo(0, 0);
+        // ============================================================
+        //  UTILIDADES DE TIEMPO / VENTANA HORARIA
+        // ============================================================
+        function getWindowStart() {
+            const d = new Date();
+            d.setHours(CONFIG.timeWindow.startHour, CONFIG.timeWindow.startMinute, 0, 0);
+            return d;
+        }
+        function getWindowEnd() {
+            const d = new Date();
+            d.setHours(CONFIG.timeWindow.endHour, CONFIG.timeWindow.endMinute, 0, 0);
+            return d;
+        }
+        function isWindowEnabled() {
+            return CONFIG.timeWindow.enabled && !CONFIG.devMode;
+        }
+        function checkTimeWindow() {
+            if (!isWindowEnabled()) return 'open';
+            const now = new Date();
+            if (now < getWindowStart()) return 'before';
+            if (now >= getWindowEnd()) return 'after';
+            return 'open';
+        }
+        function getMaxExamSeconds() {
+            if (!isWindowEnabled()) return CONFIG.timeLimit;
+            const untilEnd = Math.floor((getWindowEnd() - new Date()) / 1000);
+            return Math.max(0, Math.min(CONFIG.timeLimit, untilEnd));
         }
 
         function formatTime(seconds) {
+            if (seconds < 0) seconds = 0;
             const mins = Math.floor(seconds / 60);
             const secs = seconds % 60;
             return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
         }
-
         function formatDuration(seconds) {
             const mins = Math.floor(seconds / 60);
             const secs = seconds % 60;
             return `${mins} min ${secs} seg`;
         }
-
         function formatDateTime(date) {
             return date.toLocaleString('es-BO', {
                 year: 'numeric', month: '2-digit', day: '2-digit',
@@ -927,14 +788,192 @@
             }).replace(',', '');
         }
 
-        const TOTAL_ITEMS = 26;
+        // ============================================================
+        //  NAVEGACIÓN ENTRE PANTALLAS
+        // ============================================================
+        function showScreen(name) {
+            Object.values(dom.screens).forEach(s => s.classList.remove('active'));
+            dom.screens[name].classList.add('active');
+            state.currentScreen = name;
+            window.scrollTo(0, 0);
+        }
+
+        // ============================================================
+        //  GENERACIÓN DE PÁGINAS Y DRAG & DROP
+        // ============================================================
+        function generateExamForm() {
+            let html = '';
+            let pageIndex = 0;
+
+            // Matching questions
+            for (const mq of MATCHING_QUESTIONS) {
+                html += `<div class="question-page" data-page="${pageIndex}">
+                    <div class="question-card">
+                        <p class="text-[11px] font-bold text-green-700 uppercase tracking-wider mb-2">Parte I · Emparejamiento</p>
+                        <p class="font-semibold text-gray-800 mb-1">${mq.title}</p>
+                        <p class="text-xs text-gray-500 mb-4">${mq.type === 'dragdrop' ? 'Arrastra la opción correcta hacia el recuadro correspondiente (haz clic en el recuadro para borrar).' : 'Selecciona la opción correcta del menú.'}</p>`;
+                
+                if (mq.type === 'dragdrop') {
+                    html += `<div class="drag-container">
+                        <div class="drag-column">
+                            ${mq.leftItems.map(item => `
+                                <div class="drop-zone" data-match="${item.id}">
+                                    <div class="drop-zone-label">${item.text}</div>
+                                    <div class="drop-zone-content"></div>
+                                </div>
+                            `).join('')}
+                        </div>
+                        <div class="drag-column">
+                            ${mq.options.map(opt => `
+                                <div class="draggable-item" draggable="true" id="drag-${mq.id}-${opt.value}" data-value="${opt.value}">
+                                    ${opt.text}
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>`;
+                } else {
+                    html += `<div class="space-y-3">
+                        ${mq.leftItems.map(item => `
+                            <div class="match-row">
+                                <span class="match-left">${item.text}</span>
+                                <div class="match-right">
+                                    <select data-match="${item.id}">
+                                        <option value="">-- Seleccionar --</option>
+                                        ${mq.options.map(opt => `<option value="${opt.value}">${opt.text}</option>`).join('')}
+                                    </select>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>`;
+                }
+                
+                html += `</div></div>`;
+                pageIndex++;
+            }
+
+            // MC questions
+            for (const mc of MC_QUESTIONS) {
+                html += `<div class="question-page" data-page="${pageIndex}">
+                    <div class="question-card">
+                        <p class="text-[11px] font-bold text-indigo-600 uppercase tracking-wider mb-2">Parte II · Opción múltiple</p>
+                        <p class="font-semibold text-gray-800 mb-3">${mc.id.replace('q', '')}. ${mc.text}</p>
+                        <div class="space-y-2">
+                            ${mc.options.map(opt => `
+                                <label class="option-label">
+                                    <input type="radio" name="${mc.id}" value="${opt.value}" class="mr-3 h-4 w-4 text-indigo-600">
+                                    <span class="text-sm">${opt.value}) ${opt.text}</span>
+                                </label>
+                            `).join('')}
+                        </div>
+                    </div>
+                </div>`;
+                pageIndex++;
+            }
+
+            dom.examForm.innerHTML = html;
+            initDragAndDrop();
+        }
+
+        function initDragAndDrop() {
+            const draggables = dom.examForm.querySelectorAll('.draggable-item');
+            const dropZones = dom.examForm.querySelectorAll('.drop-zone');
+
+            draggables.forEach(item => {
+                item.addEventListener('dragstart', e => {
+                    e.dataTransfer.setData('text/plain', e.target.dataset.value);
+                    e.dataTransfer.setData('text/id', e.target.id);
+                    e.target.classList.add('dragging');
+                });
+                item.addEventListener('dragend', e => {
+                    e.target.classList.remove('dragging');
+                });
+            });
+
+            dropZones.forEach(zone => {
+                zone.addEventListener('dragover', e => {
+                    e.preventDefault();
+                    zone.classList.add('drag-over');
+                });
+                zone.addEventListener('dragleave', e => {
+                    zone.classList.remove('drag-over');
+                });
+                zone.addEventListener('drop', e => {
+                    e.preventDefault();
+                    zone.classList.remove('drag-over');
+                    const value = e.dataTransfer.getData('text/plain');
+                    const id = e.dataTransfer.getData('text/id');
+                    const targetId = zone.dataset.match;
+                    
+                    if (!value || !id) return;
+                    
+                    state.answers[targetId] = value;
+                    const draggedText = document.getElementById(id).innerText;
+                    
+                    const contentDiv = zone.querySelector('.drop-zone-content');
+                    contentDiv.innerText = draggedText;
+                    zone.classList.add('filled');
+                    
+                    updateProgress();
+                    saveProgress();
+                });
+                // Click to clear drop zone
+                zone.addEventListener('click', () => {
+                    if (zone.classList.contains('filled')) {
+                        const targetId = zone.dataset.match;
+                        state.answers[targetId] = '';
+                        zone.querySelector('.drop-zone-content').innerText = '';
+                        zone.classList.remove('filled');
+                        updateProgress();
+                        saveProgress();
+                    }
+                });
+            });
+        }
+
+        // ============================================================
+        //  PAGINACIÓN
+        // ============================================================
+        function goToPage(n) {
+            if (n < 0) n = 0;
+            if (n >= CONFIG.totalPages) n = CONFIG.totalPages - 1;
+            const pages = dom.examForm.querySelectorAll('.question-page');
+            pages.forEach((p, i) => {
+                if (i === n) p.classList.add('active');
+                else p.classList.remove('active');
+            });
+            state.currentPage = n;
+            dom.currentQ.textContent = n + 1;
+            updateNavButtons();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+        function updateNavButtons() {
+            dom.prevBtn.disabled = state.currentPage === 0;
+            const isLast = state.currentPage === CONFIG.totalPages - 1;
+            dom.nextBtn.style.display = isLast ? 'none' : 'block';
+            dom.submitBtn.style.display = isLast ? 'block' : 'none';
+        }
+
+        // ============================================================
+        //  PROGRESO / AUTO-GUARDADO
+        // ============================================================
+        function isQuestionAnswered(qId) {
+            const matching = MATCHING_QUESTIONS.find(m => m.id === qId);
+            if (matching) {
+                return matching.leftItems.every(item => state.answers[item.id] && state.answers[item.id] !== '');
+            }
+            return state.answers[qId] && state.answers[qId] !== '';
+        }
 
         function updateProgress() {
-            const answeredA = Object.keys(state.answers).filter(k => k.startsWith('q')).length;
-            const answeredB = Object.keys(state.answers).filter(k => k.includes('-')).length;
-            const total = answeredA + answeredB;
-            dom.progressBar.style.width = `${(total / TOTAL_ITEMS) * 100}%`;
-            dom.answeredCount.textContent = `${total} / ${TOTAL_ITEMS}`;
+            let answered = 0;
+            for (const mq of MATCHING_QUESTIONS) {
+                if (isQuestionAnswered(mq.id)) answered++;
+            }
+            for (const mc of MC_QUESTIONS) {
+                if (isQuestionAnswered(mc.id)) answered++;
+            }
+            dom.progressBar.style.width = `${(answered / CONFIG.totalItems) * 100}%`;
+            dom.answeredCount.textContent = `${answered} / ${CONFIG.totalItems}`;
         }
 
         let saveTimeout = null;
@@ -952,9 +991,10 @@
                     studentName: state.studentName,
                     studentEmail: state.studentEmail,
                     startDateTime: state.startDateTime,
-                    timeRemaining: state.timeRemaining,
                     startTime: state.startTime,
-                    exitCount: state.exitCount
+                    timeRemaining: state.timeRemaining,
+                    exitCount: state.exitCount,
+                    currentPage: state.currentPage
                 }));
                 showSaveNotification();
             } catch (e) {}
@@ -973,8 +1013,8 @@
                     correct: state.score.correct,
                     total: state.score.total,
                     percentage: state.score.percentage,
-                    partA: state.score.partA,
-                    partB: state.score.partB,
+                    partI: state.score.partI,
+                    partII: state.score.partII,
                     answers: state.answers,
                     duration: CONFIG.timeLimit - state.timeRemaining,
                     exitCount: state.exitCount,
@@ -992,6 +1032,16 @@
             } catch (e) { return null; }
         }
 
+        function getSavedProgress() {
+            try {
+                const raw = localStorage.getItem(CONFIG.storageKeys.progress);
+                return raw ? JSON.parse(raw) : null;
+            } catch (e) { return null; }
+        }
+
+        // ============================================================
+        //  FORMULARIO DE INICIO
+        // ============================================================
         function validateStartForm() {
             const name = dom.studentName.value.trim();
             const email = dom.studentEmail.value.trim();
@@ -1008,9 +1058,22 @@
             }
         }
 
+        // ============================================================
+        //  CRONÓMETRO
+        // ============================================================
         function startTimer() {
+            if (state.timerInterval) clearInterval(state.timerInterval);
+            dom.timer.textContent = formatTime(state.timeRemaining);
+
             state.timerInterval = setInterval(() => {
                 if (!state.isActive || state.isSubmitted) return;
+
+                if (isWindowEnabled() && new Date() >= getWindowEnd()) {
+                    clearInterval(state.timerInterval);
+                    closeExam('⏰ El horario del examen (12:00 PM) ha finalizado. Se cierra automáticamente.');
+                    return;
+                }
+
                 state.timeRemaining--;
                 dom.timer.textContent = formatTime(state.timeRemaining);
 
@@ -1028,31 +1091,31 @@
             }, 1000);
         }
 
+        // ============================================================
+        //  CALIFICACIÓN
+        // ============================================================
         function calculateScore() {
-            let correctA = 0;
-            for (const [q, a] of Object.entries(CONFIG.correctPartA)) {
-                if (state.answers[q] === a) correctA++;
+            let partIScore = 0;
+            for (const mq of MATCHING_QUESTIONS) {
+                let correctPairs = 0;
+                for (const item of mq.leftItems) {
+                    if (state.answers[item.id] === item.correct) correctPairs++;
+                }
+                partIScore += correctPairs / mq.leftItems.length;
             }
 
-            const pairsIn13 = 4, pairsIn14 = 5, pairsIn15 = 5;
-            let partBScore = 0;
-            let c13 = 0;
-            for (let i = 1; i <= 4; i++) if (state.answers[`13-${i}`] === CONFIG.correctPartB[`13-${i}`]) c13++;
-            partBScore += c13 / pairsIn13;
-            let c14 = 0;
-            for (let i = 1; i <= 5; i++) if (state.answers[`14-${i}`] === CONFIG.correctPartB[`14-${i}`]) c14++;
-            partBScore += c14 / pairsIn14;
-            let c15 = 0;
-            for (let i = 1; i <= 5; i++) if (state.answers[`15-${i}`] === CONFIG.correctPartB[`15-${i}`]) c15++;
-            partBScore += c15 / pairsIn15;
+            let partIIScore = 0;
+            for (const mc of MC_QUESTIONS) {
+                if (state.answers[mc.id] === mc.correct) partIIScore++;
+            }
 
-            const totalCorrect = correctA + partBScore;
+            const totalCorrect = partIScore + partIIScore;
             state.score = {
                 correct: Math.round(totalCorrect * 100) / 100,
-                total: 15,
-                percentage: Math.round((totalCorrect / 15) * 100),
-                partA: correctA,
-                partB: Math.round(partBScore * 100) / 100
+                total: CONFIG.totalPages,
+                percentage: Math.round((totalCorrect / CONFIG.totalPages) * 100),
+                partI: Math.round(partIScore * 100) / 100,
+                partII: partIIScore
             };
             return state.score;
         }
@@ -1063,25 +1126,37 @@
             if (percentage >= 40) return 'REGULAR';
             return 'REPROBADO';
         }
-
         function getLevelSpanish(level) {
-            const map = {
-                'EXCELENTE': 'Excelente',
-                'APROBADO': 'Aprobado',
-                'REGULAR': 'Regular',
-                'REPROBADO': 'Reprobado'
-            };
-            return map[level] || level;
+            return { 'EXCELENTE': 'Excelente', 'APROBADO': 'Aprobado', 'REGULAR': 'Regular', 'REPROBADO': 'Reprobado' }[level] || level;
         }
 
+        function renderSections(container, score) {
+            container.innerHTML = `
+                <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg border border-gray-300">
+                    <span class="text-sm font-medium text-gray-700">Parte I · Emparejamiento (4 pts)</span>
+                    <span class="text-sm font-bold text-gray-800">${score.partI}/4</span>
+                </div>
+                <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg border border-gray-300">
+                    <span class="text-sm font-medium text-gray-700">Parte II · Opción múltiple (26 pts)</span>
+                    <span class="text-sm font-bold text-gray-800">${score.partII}/26</span>
+                </div>
+                <div class="flex items-center justify-between p-3 bg-indigo-50 rounded-lg border border-indigo-200">
+                    <span class="text-sm font-bold text-indigo-800">TOTAL</span>
+                    <span class="text-sm font-bold text-indigo-800">${score.correct.toFixed(2)}/30</span>
+                </div>
+            `;
+        }
+
+        // ============================================================
+        //  CIERRE AUTOMÁTICO / ENTREGA
+        // ============================================================
         function closeExam(reason) {
             if (state.isSubmitted) return;
             state.isActive = false;
             state.isSubmitted = true;
             state.isAnnulled = true;
-            state.reason = reason || 'Examen cerrado por salida de pestaña';
+            state.reason = reason || 'Examen cerrado';
             state.endTime = Date.now();
-
             if (state.timerInterval) clearInterval(state.timerInterval);
 
             const score = calculateScore();
@@ -1105,27 +1180,30 @@
             dom.annulledRing.setAttribute('stroke', ringColor);
             setTimeout(() => { dom.annulledRing.style.strokeDashoffset = offset; }, 100);
 
-            dom.annulledSections.innerHTML = `
-                <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg border border-gray-300">
-                    <span class="text-sm font-medium text-gray-700">Parte A · Opción múltiple (12 pts)</span>
-                    <span class="text-sm font-bold text-gray-800">${score.partA}/12</span>
-                </div>
-                <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg border border-gray-300">
-                    <span class="text-sm font-medium text-gray-700">Parte B · Emparejamiento (3 pts)</span>
-                    <span class="text-sm font-bold text-gray-800">${score.partB.toFixed(2)}/3</span>
-                </div>
-                <div class="flex items-center justify-between p-3 bg-indigo-50 rounded-lg border border-indigo-200">
-                    <span class="text-sm font-bold text-indigo-800">TOTAL</span>
-                    <span class="text-sm font-bold text-indigo-800">${score.correct.toFixed(2)}/15</span>
-                </div>
-            `;
-
+            renderSections(dom.annulledSections, score);
             showScreen('annulled');
             saveResult();
             clearProgress();
+            window.removeEventListener('beforeunload', handleBeforeUnload);
+            document.removeEventListener('visibilitychange', handleVisibilityChange);
         }
 
         function showConfirmModal() {
+            let answered = 0;
+            for (const mq of MATCHING_QUESTIONS) {
+                if (isQuestionAnswered(mq.id)) answered++;
+            }
+            for (const mc of MC_QUESTIONS) {
+                if (isQuestionAnswered(mc.id)) answered++;
+            }
+            const unanswered = CONFIG.totalItems - answered;
+
+            if (unanswered > 0) {
+                dom.confirmWarning.classList.remove('hidden');
+                dom.confirmWarning.textContent = `⚠️ Tienes ${unanswered} pregunta(s) sin responder. Puedes volver con "Anterior" o entregar así.`;
+            } else {
+                dom.confirmWarning.classList.add('hidden');
+            }
             dom.confirmModal.classList.remove('hidden');
         }
 
@@ -1137,7 +1215,6 @@
             state.isAnnulled = false;
             state.reason = 'Entrega voluntaria';
             state.endTime = Date.now();
-
             if (state.timerInterval) clearInterval(state.timerInterval);
 
             const score = calculateScore();
@@ -1163,26 +1240,17 @@
             dom.resultRing.setAttribute('stroke', ringColor);
             setTimeout(() => { dom.resultRing.style.strokeDashoffset = offset; }, 100);
 
-            dom.resultSections.innerHTML = `
-                <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg border border-gray-300">
-                    <span class="text-sm font-medium text-gray-700">Parte A · Opción múltiple (12 pts)</span>
-                    <span class="text-sm font-bold text-gray-800">${score.partA}/12</span>
-                </div>
-                <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg border border-gray-300">
-                    <span class="text-sm font-medium text-gray-700">Parte B · Emparejamiento (3 pts)</span>
-                    <span class="text-sm font-bold text-gray-800">${score.partB.toFixed(2)}/3</span>
-                </div>
-                <div class="flex items-center justify-between p-3 bg-indigo-50 rounded-lg border border-indigo-200">
-                    <span class="text-sm font-bold text-indigo-800">TOTAL</span>
-                    <span class="text-sm font-bold text-indigo-800">${score.correct.toFixed(2)}/15</span>
-                </div>
-            `;
-
+            renderSections(dom.resultSections, score);
             showScreen('result');
             saveResult();
             clearProgress();
+            window.removeEventListener('beforeunload', handleBeforeUnload);
+            document.removeEventListener('visibilitychange', handleVisibilityChange);
         }
 
+        // ============================================================
+        //  DETECCIÓN DE SALIDA DE PESTAÑA
+        // ============================================================
         function handleVisibilityChange() {
             if (!state.isActive || state.isSubmitted) return;
             if (document.hidden) {
@@ -1201,6 +1269,9 @@
             return e.returnValue;
         }
 
+        // ============================================================
+        //  RESPUESTAS
+        // ============================================================
         function handleAnswerChange(e) {
             if (state.isSubmitted) { e.preventDefault(); e.target.checked = false; return; }
             if (e.target.name) {
@@ -1212,6 +1283,99 @@
             saveProgress();
         }
 
+        // ============================================================
+        //  RESTAURAR RESPUESTAS EN EL DOM
+        // ============================================================
+        function restoreAnswersUI() {
+            for (const [key, val] of Object.entries(state.answers)) {
+                if (!val) continue;
+                
+                // Check if it's a radio button
+                if (key.startsWith('q')) {
+                    const radio = dom.examForm.querySelector(`input[name="${key}"][value="${val}"]`);
+                    if (radio) radio.checked = true;
+                } 
+                // Check if it's a select or drop-zone
+                else if (key.includes('-')) {
+                    const sel = dom.examForm.querySelector(`select[data-match="${key}"]`);
+                    const dropZone = dom.examForm.querySelector(`.drop-zone[data-match="${key}"]`);
+                    
+                    if (sel) {
+                        sel.value = val;
+                    } else if (dropZone) {
+                        const mq = MATCHING_QUESTIONS.find(m => m.leftItems.some(i => i.id === key));
+                        if (mq) {
+                            const option = mq.options.find(o => o.value === val);
+                            if (option) {
+                                dropZone.querySelector('.drop-zone-content').innerText = option.text;
+                                dropZone.classList.add('filled');
+                            }
+                        }
+                    }
+                }
+            }
+            updateProgress();
+        }
+
+        // ============================================================
+        //  REANUDACIÓN AUTOMÁTICA
+        // ============================================================
+        function tryResumeExam() {
+            const saved = getSavedProgress();
+            if (!saved || !saved.startTime) return false;
+
+            const elapsed = Math.floor((Date.now() - saved.startTime) / 1000);
+            const windowRemaining = isWindowEnabled()
+                ? Math.floor((getWindowEnd() - Date.now()) / 1000)
+                : CONFIG.timeLimit;
+            const maxAvailable = Math.min(CONFIG.timeLimit, windowRemaining);
+            const remaining = maxAvailable - elapsed;
+
+            if (remaining <= 0) {
+                state.studentName = saved.studentName || '';
+                state.studentEmail = saved.studentEmail || '';
+                state.answers = saved.answers || {};
+                state.startTime = saved.startTime;
+                state.exitCount = saved.exitCount || 0;
+                state.timeRemaining = 0;
+                calculateScore();
+                state.isSubmitted = false;
+                state.isActive = false;
+                state.isAnnulled = true;
+                state.reason = 'Tiempo agotado antes de reanudar';
+                closeExam('⏰ El tiempo del examen ya expiró. Se califica lo respondido.');
+                return true;
+            }
+
+            state.studentName = saved.studentName || '';
+            state.studentEmail = saved.studentEmail || '';
+            state.startDateTime = saved.startDateTime || formatDateTime(new Date());
+            state.startTime = saved.startTime;
+            state.answers = saved.answers || {};
+            state.exitCount = saved.exitCount || 0;
+            state.timeRemaining = remaining;
+            state.isActive = true;
+
+            generateExamForm();
+            showScreen('exam');
+            dom.exitCount.textContent = state.exitCount;
+            restoreAnswersUI();
+            goToPage(saved.currentPage || 0);
+            startTimer();
+
+            document.addEventListener('visibilitychange', handleVisibilityChange);
+            window.addEventListener('beforeunload', handleBeforeUnload);
+            dom.examForm.addEventListener('change', handleAnswerChange);
+            dom.prevBtn.addEventListener('click', () => goToPage(state.currentPage - 1));
+            dom.nextBtn.addEventListener('click', () => goToPage(state.currentPage + 1));
+            dom.submitBtn.addEventListener('click', showConfirmModal);
+
+            return true;
+        }
+
+        // ============================================================
+        //  PDF
+        // ============================================================
         function buildPdfReport() {
             const score = state.score;
             const duration = CONFIG.timeLimit - state.timeRemaining;
@@ -1230,69 +1394,72 @@
             $('pdf-status').textContent = state.isAnnulled ? 'CERRADO AUTOMÁTICAMENTE' : 'Completado';
             $('pdf-exits').textContent = state.exitCount;
 
-            const tbodyA = $('pdf-partA-table');
-            tbodyA.innerHTML = '';
-            let idx = 1;
-            for (const [key, correctAnswer] of Object.entries(CONFIG.correctPartA)) {
-                const studentAnswer = state.answers[key];
-                const questionText = CONFIG.questionTexts[key];
-                const studentAnswerText = studentAnswer
-                    ? `${studentAnswer.toUpperCase()}) ${CONFIG.answerTexts[key][studentAnswer]}`
-                    : 'Sin responder';
-                const correctAnswerText = `${correctAnswer.toUpperCase()}) ${CONFIG.answerTexts[key][correctAnswer]}`;
+            // Part I table
+            const tbodyI = $('pdf-partI-table');
+            tbodyI.innerHTML = '';
+            let idxI = 1;
+            for (const mq of MATCHING_QUESTIONS) {
+                const headerRow = document.createElement('tr');
+                headerRow.innerHTML = `<td colspan="4" style="background:#e0e7ff;font-weight:600;padding:6px 5px;">${mq.title}</td>`;
+                tbodyI.appendChild(headerRow);
 
-                let resultClass;
-                if (state.isAnnulled) resultClass = 'answer-incorrect';
-                else if (!studentAnswer) resultClass = 'answer-empty';
-                else if (studentAnswer === correctAnswer) resultClass = 'answer-correct';
-                else resultClass = 'answer-incorrect';
-
-                const row = document.createElement('tr');
-                row.innerHTML = `
-                    <td><strong>${idx}</strong></td>
-                    <td>${questionText}</td>
-                    <td class="${resultClass}">${studentAnswerText}</td>
-                    <td class="answer-correct">${correctAnswerText}</td>
-                    <td style="font-size:9px;color:#4b5563;">${CONFIG.justifications[key]}</td>
-                `;
-                tbodyA.appendChild(row);
-                idx++;
-            }
-
-            const tbodyB = $('pdf-partB-table');
-            tbodyB.innerHTML = '';
-            const groups = [
-                { prefix: '13', idx: 13, count: 4 },
-                { prefix: '14', idx: 14, count: 5 },
-                { prefix: '15', idx: 15, count: 5 }
-            ];
-            for (const g of groups) {
-                for (let i = 1; i <= g.count; i++) {
-                    const key = `${g.prefix}-${i}`;
-                    const studentAnswer = state.answers[key];
-                    const item = CONFIG.partBTexts[key];
+                for (const item of mq.leftItems) {
+                    const studentAnswer = state.answers[item.id];
                     const studentAnswerText = studentAnswer
-                        ? studentAnswer.charAt(0).toUpperCase() + studentAnswer.slice(1)
+                        ? mq.options.find(o => o.value === studentAnswer)?.text || studentAnswer
                         : 'Sin responder';
+                    const correctAnswerText = mq.options.find(o => o.value === item.correct)?.text || item.correct;
 
                     let resultClass;
-                    if (state.isAnnulled) resultClass = 'answer-incorrect';
-                    else if (!studentAnswer) resultClass = 'answer-empty';
-                    else if (studentAnswer === CONFIG.correctPartB[key]) resultClass = 'answer-correct';
+                    if (!studentAnswer) resultClass = 'answer-empty';
+                    else if (studentAnswer === item.correct) resultClass = 'answer-correct';
                     else resultClass = 'answer-incorrect';
 
                     const row = document.createElement('tr');
                     row.innerHTML = `
-                        <td><strong>${g.idx}.${i}</strong></td>
+                        <td><strong>${idxI}</strong></td>
                         <td>${item.text}</td>
                         <td class="${resultClass}">${studentAnswerText}</td>
-                        <td class="answer-correct">${item.correct}</td>
+                        <td class="answer-correct">${correctAnswerText}</td>
                     `;
-                    tbodyB.appendChild(row);
+                    tbodyI.appendChild(row);
+                    idxI++;
                 }
+                const feedbackRow = document.createElement('tr');
+                feedbackRow.innerHTML = `<td colspan="4" style="font-size:9px;color:#4b5563;background:#f9fafb;">${mq.feedback}</td>`;
+                tbodyI.appendChild(feedbackRow);
+                
                 const sep = document.createElement('tr');
                 sep.innerHTML = `<td colspan="4" style="background:#e5e7eb;height:3px;padding:0;"></td>`;
-                tbodyB.appendChild(sep);
+                tbodyI.appendChild(sep);
+            }
+
+            // Part II table
+            const tbodyII = $('pdf-partII-table');
+            tbodyII.innerHTML = '';
+            let idxII = 1;
+            for (const mc of MC_QUESTIONS) {
+                const studentAnswer = state.answers[mc.id];
+                const studentAnswerText = studentAnswer
+                    ? `${studentAnswer.toUpperCase()}) ${mc.options.find(o => o.value === studentAnswer)?.text || ''}`
+                    : 'Sin responder';
+                const correctAnswerText = `${mc.correct.toUpperCase()}) ${mc.options.find(o => o.value === mc.correct)?.text || ''}`;
+
+                let resultClass;
+                if (!studentAnswer) resultClass = 'answer-empty';
+                else if (studentAnswer === mc.correct) resultClass = 'answer-correct';
+                else resultClass = 'answer-incorrect';
+
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td><strong>${idxII}</strong></td>
+                    <td>${mc.text}</td>
+                    <td class="${resultClass}">${studentAnswerText}</td>
+                    <td class="answer-correct">${correctAnswerText}</td>
+                    <td style="font-size:9px;color:#4b5563;">${mc.justification}</td>
+                `;
+                tbodyII.appendChild(row);
+                idxII++;
             }
         }
 
@@ -1320,10 +1487,21 @@
             });
         }
 
+        // ============================================================
+        //  INICIALIZACIÓN
+        // ============================================================
         function init() {
-            const now = new Date();
-            state.startDateTime = formatDateTime(now);
-            dom.studentDatetime.value = state.startDateTime;
+            if (new URLSearchParams(location.search).get('reset') === '1') {
+                try {
+                    localStorage.removeItem(CONFIG.storageKeys.progress);
+                    localStorage.removeItem(CONFIG.storageKeys.result);
+                } catch (e) {}
+                history.replaceState(null, '', location.pathname);
+                location.reload();
+                return;
+            }
+
+            dom.totalQ.textContent = CONFIG.totalPages;
 
             const previous = getPreviousResult();
             if (previous) {
@@ -1332,17 +1510,17 @@
                 state.answers = previous.answers || {};
                 state.score = {
                     correct: previous.correct || 0,
-                    total: previous.total || 15,
+                    total: previous.total || 30,
                     percentage: previous.percentage || 0,
-                    partA: previous.partA || 0,
-                    partB: previous.partB || 0
+                    partI: previous.partI || 0,
+                    partII: previous.partII || 0
                 };
                 state.exitCount = previous.exitCount || 0;
                 state.isSubmitted = true;
                 state.isActive = false;
                 state.isAnnulled = previous.isAnnulled || false;
                 state.reason = previous.reason || '';
-                state.timeRemaining = CONFIG.timeLimit - (previous.duration || 0);
+                state.timeRemaining = Math.max(0, CONFIG.timeLimit - (previous.duration || 0));
 
                 if (state.isAnnulled) {
                     dom.annulledScore.textContent = state.score.correct.toFixed(1);
@@ -1355,21 +1533,7 @@
                     const ringColor = state.score.percentage >= 60 ? '#16a34a' : (state.score.percentage >= 40 ? '#eab308' : '#dc2626');
                     dom.annulledRing.setAttribute('stroke', ringColor);
                     dom.annulledRing.style.strokeDashoffset = offset;
-
-                    dom.annulledSections.innerHTML = `
-                        <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg border border-gray-300">
-                            <span class="text-sm font-medium text-gray-700">Parte A · Opción múltiple (12 pts)</span>
-                            <span class="text-sm font-bold text-gray-800">${state.score.partA}/12</span>
-                        </div>
-                        <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg border border-gray-300">
-                            <span class="text-sm font-medium text-gray-700">Parte B · Emparejamiento (3 pts)</span>
-                            <span class="text-sm font-bold text-gray-800">${state.score.partB.toFixed(2)}/3</span>
-                        </div>
-                        <div class="flex items-center justify-between p-3 bg-indigo-50 rounded-lg border border-indigo-200">
-                            <span class="text-sm font-bold text-indigo-800">TOTAL</span>
-                            <span class="text-sm font-bold text-indigo-800">${state.score.correct.toFixed(2)}/15</span>
-                        </div>
-                    `;
+                    renderSections(dom.annulledSections, state.score);
                     showScreen('annulled');
                 } else {
                     const level = getLevel(state.score.percentage);
@@ -1379,30 +1543,51 @@
                     dom.resultLevel.textContent = level;
                     dom.resultName.textContent = state.studentName;
 
+                    const levelColors = {
+                        'EXCELENTE': 'text-green-600', 'APROBADO': 'text-green-600',
+                        'REGULAR': 'text-yellow-600', 'REPROBADO': 'text-red-600'
+                    };
+                    dom.resultLevel.className = `text-center text-2xl font-bold mb-1 ${levelColors[level]}`;
+                    dom.resultLevelSmall.className = `text-sm font-semibold ${levelColors[level]}`;
+                    dom.resultLevelSmall.textContent = getLevelSpanish(level);
+
                     const circumference = 2 * Math.PI * 70;
                     const offset = circumference - (state.score.percentage / 100) * circumference;
                     const ringColor = state.score.percentage >= 60 ? '#16a34a' : (state.score.percentage >= 40 ? '#eab308' : '#dc2626');
                     dom.resultRing.setAttribute('stroke', ringColor);
                     dom.resultRing.style.strokeDashoffset = offset;
-
-                    dom.resultSections.innerHTML = `
-                        <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg border border-gray-300">
-                            <span class="text-sm font-medium text-gray-700">Parte A · Opción múltiple (12 pts)</span>
-                            <span class="text-sm font-bold text-gray-800">${state.score.partA}/12</span>
-                        </div>
-                        <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg border border-gray-300">
-                            <span class="text-sm font-medium text-gray-700">Parte B · Emparejamiento (3 pts)</span>
-                            <span class="text-sm font-bold text-gray-800">${state.score.partB.toFixed(2)}/3</span>
-                        </div>
-                        <div class="flex items-center justify-between p-3 bg-indigo-50 rounded-lg border border-indigo-200">
-                            <span class="text-sm font-bold text-indigo-800">TOTAL</span>
-                            <span class="text-sm font-bold text-indigo-800">${state.score.correct.toFixed(2)}/15</span>
-                        </div>
-                    `;
+                    renderSections(dom.resultSections, state.score);
                     showScreen('result');
                 }
+                dom.resultDownloadPdf.addEventListener('click', triggerPrint);
+                dom.annulledDownloadPdf.addEventListener('click', triggerPrint);
                 return;
             }
+
+            if (tryResumeExam()) return;
+
+            const wStatus = checkTimeWindow();
+            if (wStatus === 'before') {
+                dom.closedTitle.textContent = 'Examen aún no disponible';
+                dom.closedMessage.textContent = `El examen abrirá hoy a las ${String(CONFIG.timeWindow.startHour).padStart(2,'0')}:${String(CONFIG.timeWindow.startMinute).padStart(2,'0')} AM.`;
+                dom.closedHint.textContent = `Horario: ${String(CONFIG.timeWindow.startHour).padStart(2,'0')}:${String(CONFIG.timeWindow.startMinute).padStart(2,'0')} – ${String(CONFIG.timeWindow.endHour).padStart(2,'0')}:${String(CONFIG.timeWindow.endMinute).padStart(2,'0')} PM`;
+                showScreen('closed');
+                setInterval(() => {
+                    if (checkTimeWindow() === 'open') location.reload();
+                }, 5000);
+                return;
+            }
+            if (wStatus === 'after') {
+                dom.closedTitle.textContent = 'Examen finalizado';
+                dom.closedMessage.textContent = 'El período para rendir el examen ha finalizado.';
+                dom.closedHint.textContent = `Horario: ${String(CONFIG.timeWindow.startHour).padStart(2,'0')}:${String(CONFIG.timeWindow.startMinute).padStart(2,'0')} – ${String(CONFIG.timeWindow.endHour).padStart(2,'0')}:${String(CONFIG.timeWindow.endMinute).padStart(2,'0')} PM`;
+                showScreen('closed');
+                return;
+            }
+
+            const now = new Date();
+            state.startDateTime = formatDateTime(now);
+            dom.studentDatetime.value = state.startDateTime;
 
             dom.studentName.addEventListener('input', validateStartForm);
             dom.studentEmail.addEventListener('input', validateStartForm);
@@ -1410,20 +1595,31 @@
 
             dom.startBtn.addEventListener('click', () => {
                 if (dom.startBtn.disabled) return;
+                if (checkTimeWindow() !== 'open') { location.reload(); return; }
+
                 state.studentName = dom.studentName.value.trim();
                 state.studentEmail = dom.studentEmail.value.trim();
                 state.startTime = Date.now();
+                state.startDateTime = formatDateTime(new Date());
+                state.timeRemaining = getMaxExamSeconds();
                 state.isActive = true;
                 state.exitCount = 0;
+                state.answers = {};
+                state.currentPage = 0;
 
+                generateExamForm();
                 saveProgress();
                 showScreen('exam');
-                startTimer();
+                dom.exitCount.textContent = '0';
+                goToPage(0);
                 updateProgress();
+                startTimer();
 
                 document.addEventListener('visibilitychange', handleVisibilityChange);
                 window.addEventListener('beforeunload', handleBeforeUnload);
                 dom.examForm.addEventListener('change', handleAnswerChange);
+                dom.prevBtn.addEventListener('click', () => goToPage(state.currentPage - 1));
+                dom.nextBtn.addEventListener('click', () => goToPage(state.currentPage + 1));
                 dom.submitBtn.addEventListener('click', showConfirmModal);
             });
 
