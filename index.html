@@ -44,7 +44,9 @@
         .drop-zone.drag-over { border-color: #6366f1; background: #eef2ff; }
         .drop-zone.filled { border-style: solid; border-color: #4f46e5; background: #eef2ff; }
         .drop-zone-label { font-weight: 600; font-size: 13px; color: #374151; }
-        .drop-zone-content { font-size: 12px; color: #4f46e5; font-weight: 500; margin-top: 4px; min-height: 16px; }
+        
+        .drop-zone-content { margin-top: 4px; min-height: 16px; display: flex; flex-direction: column; gap: 4px; }
+
         .draggable-item {
             border: 1px solid #d1d5db; border-radius: 8px; padding: 12px;
             background: white; cursor: grab; font-size: 13px; color: #4b5563;
@@ -52,6 +54,13 @@
         }
         .draggable-item:active { cursor: grabbing; transform: scale(0.98); }
         .draggable-item.dragging { opacity: 0.5; }
+        .draggable-item.selected { border-color: #6366f1; box-shadow: 0 0 0 3px rgba(99,102,241,0.2); background: #eef2ff; }
+        
+        /* Estilo cuando el elemento ya está dentro del drop-zone */
+        .drop-zone .draggable-item {
+            width: 100%; border: none; box-shadow: none; background: transparent; cursor: pointer; padding: 0; margin: 0; color: #4f46e5; font-weight: 500;
+        }
+        .drop-zone .draggable-item:hover { color: #dc2626; text-decoration: line-through; }
         
         /* ===== SELECT ===== */
         .match-row {
@@ -169,7 +178,7 @@
                 </div>
                 <h1 class="text-2xl font-bold text-gray-800 mb-3" id="closed-title">Examen no disponible</h1>
                 <p class="text-gray-600 mb-2" id="closed-message">El examen no está disponible en este momento.</p>
-                <p class="text-sm text-gray-500 mb-6" id="closed-hint">Horario: 11:00 a 12:00 PM</p>
+                <p class="text-sm text-gray-500 mb-6" id="closed-hint">Horario: 10:18 a 11:20 AM</p>
                 <button onclick="location.reload()" class="btn-start text-white font-bold py-3 px-8 rounded-xl">
                     Recargar
                 </button>
@@ -248,16 +257,16 @@
                         <p>Este examen se puede rendir <strong>una única vez por correo electrónico</strong>.</p>
                     </div>
                     <div class="info-box bg-violet-50 text-violet-900">
-                        <p class="font-bold text-violet-800 mb-1">⏰ Disponible 11:00 AM – 12:00 PM · 45 min máx.</p>
-                        <p>Tienes <strong>hasta 45 minutos</strong> para completar el examen. Si empiezas cerca de las 12:00, el tiempo se recorta automáticamente.</p>
+                        <p class="font-bold text-violet-800 mb-1">⏰ Disponible 10:18 AM – 11:20 AM · 45 min máx.</p>
+                        <p>Tienes <strong>hasta 45 minutos</strong> para completar el examen. Si empiezas cerca de las 11:20, el tiempo se recorta automáticamente.</p>
                     </div>
                     <div class="info-box bg-red-50 text-red-900">
                         <p class="font-bold text-red-800 mb-1">⚠️ No salgas de la pestaña</p>
                         <p>Si sales de la pestaña o minimizas la ventana, el examen se <strong>cerrará automáticamente</strong> con la nota obtenida hasta ese momento.</p>
                     </div>
                     <div class="info-box bg-violet-50 text-violet-900">
-                        <p class="font-bold text-violet-800 mb-1">📄 La entrega debe ser en PDF</p>
-                        <p>Al terminar, descarga el reporte y súbelo a <strong>Moodle en formato PDF</strong>.</p>
+                        <p class="font-bold text-violet-800 mb-1">📄 Descarga del PDF desde las 11:21 AM</p>
+                        <p>Una vez terminado el horario de evaluación (11:20 AM), podrás <strong>descargar el reporte PDF</strong> para subirlo a <strong>Moodle</strong>.</p>
                     </div>
                 </div>
                 <label class="flex items-start gap-3 cursor-pointer p-4 rounded-2xl bg-gray-50 hover:bg-gray-100 transition-colors border border-gray-300">
@@ -382,9 +391,13 @@
                 <div id="annulled-sections" class="space-y-3"></div>
             </div>
 
-            <button id="annulled-download-pdf" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 px-6 rounded-xl mb-6 transition-colors border border-blue-700">
-                Descargar Retroalimentación Completa (PDF)
-            </button>
+            <!-- Botón de descarga bloqueado hasta las 11:21 -->
+            <div id="annulled-pdf-container" class="mb-6">
+                <button id="annulled-download-pdf" disabled class="w-full bg-gray-300 text-gray-500 font-bold py-4 px-6 rounded-xl border border-gray-400 cursor-not-allowed transition-colors">
+                    ⏳ Descarga disponible a las 11:21 AM
+                </button>
+                <p id="annulled-pdf-hint" class="text-center text-xs text-gray-500 mt-2">El PDF se habilitará cuando finalice el horario de evaluación.</p>
+            </div>
 
             <div class="bg-green-50 border border-green-300 rounded-2xl p-5">
                 <div class="flex items-start gap-3">
@@ -393,7 +406,7 @@
                     </svg>
                     <div>
                         <h3 class="font-bold text-green-800 mb-1">Evaluación entregada correctamente</h3>
-                        <p class="text-sm text-green-700 mb-2">Sube el PDF a Moodle antes del plazo establecido; sin ese PDF, la evaluación no se califica.</p>
+                        <p class="text-sm text-green-700 mb-2">Cuando descargues el PDF, súbelo a Moodle antes del plazo establecido; sin ese PDF, la evaluación no se califica.</p>
                     </div>
                 </div>
             </div>
@@ -438,9 +451,13 @@
                 <div id="result-sections" class="space-y-3"></div>
             </div>
 
-            <button id="result-download-pdf" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 px-6 rounded-xl mb-6 transition-colors border border-blue-700">
-                Descargar Retroalimentación Completa (PDF)
-            </button>
+            <!-- Botón de descarga bloqueado hasta las 11:21 -->
+            <div id="result-pdf-container" class="mb-6">
+                <button id="result-download-pdf" disabled class="w-full bg-gray-300 text-gray-500 font-bold py-4 px-6 rounded-xl border border-gray-400 cursor-not-allowed transition-colors">
+                    ⏳ Descarga disponible a las 11:21 AM
+                </button>
+                <p id="result-pdf-hint" class="text-center text-xs text-gray-500 mt-2">El PDF se habilitará cuando finalice el horario de evaluación.</p>
+            </div>
 
             <div class="bg-green-50 border border-green-300 rounded-2xl p-5">
                 <div class="flex items-start gap-3">
@@ -449,7 +466,7 @@
                     </svg>
                     <div>
                         <h3 class="font-bold text-green-800 mb-1">Evaluación entregada correctamente</h3>
-                        <p class="text-sm text-green-700 mb-2">Sube el PDF a Moodle antes del plazo establecido; sin ese PDF, la evaluación no se califica.</p>
+                        <p class="text-sm text-green-700 mb-2">Cuando descargues el PDF, súbelo a Moodle antes del plazo establecido; sin ese PDF, la evaluación no se califica.</p>
                     </div>
                 </div>
             </div>
@@ -533,8 +550,6 @@
         // ============================================================
         //  DATOS DEL EXAMEN
         // ============================================================
-        // NOTA: Se añade 'type' a las preguntas de emparejamiento.
-        // 'dragdrop' = arrastrar y soltar; 'select' = menú desplegable.
         const MATCHING_QUESTIONS = [
             {
                 id: 'm1',
@@ -598,7 +613,7 @@
             },
             {
                 id: 'm4',
-                type: 'select', // Esta se mantiene con menú de selección
+                type: 'select',
                 title: '4. Relacione cada elemento del planteamiento con su definición.',
                 leftItems: [
                     { id: 'm4-1', text: 'Problema de investigación', correct: 'a' },
@@ -654,11 +669,14 @@
             timeLimit: 45 * 60, // 45 minutos
             timeWindow: {
                 enabled: true,
-                startHour: 11, // Modificado a las 11 AM
-                startMinute: 0,
-                endHour: 12,   // Cierre a las 12 PM
-                endMinute: 0
+                startHour: 10, // 10 AM
+                startMinute: 18,
+                endHour: 11,   // 11 AM
+                endMinute: 20
             },
+            // Hora a partir de la cual se habilita el PDF (11:21 AM)
+            pdfUnlockHour: 11,
+            pdfUnlockMinute: 21,
             devMode: false,
             maxExits: 0,
             totalPages: MATCHING_QUESTIONS.length + MC_QUESTIONS.length,
@@ -678,6 +696,7 @@
             exitCount: 0,
             timeRemaining: CONFIG.timeLimit,
             timerInterval: null,
+            pdfUnlockInterval: null,
             startTime: null,
             answers: {},
             score: { correct: 0, total: 30, percentage: 0, partI: 0, partII: 0 },
@@ -729,6 +748,7 @@
             annulledLevelSmall: $('annulled-level-small'),
             annulledSections: $('annulled-sections'),
             annulledDownloadPdf: $('annulled-download-pdf'),
+            annulledPdfHint: $('annulled-pdf-hint'),
             resultRing: $('result-ring'),
             resultScore: $('result-score'),
             resultTotal: $('result-total'),
@@ -738,6 +758,7 @@
             resultLevelSmall: $('result-level-small'),
             resultSections: $('result-sections'),
             resultDownloadPdf: $('result-download-pdf'),
+            resultPdfHint: $('result-pdf-hint'),
             pdfContent: $('pdf-content')
         };
 
@@ -754,6 +775,11 @@
             d.setHours(CONFIG.timeWindow.endHour, CONFIG.timeWindow.endMinute, 0, 0);
             return d;
         }
+        function getPdfUnlockTime() {
+            const d = new Date();
+            d.setHours(CONFIG.pdfUnlockHour, CONFIG.pdfUnlockMinute, 0, 0);
+            return d;
+        }
         function isWindowEnabled() {
             return CONFIG.timeWindow.enabled && !CONFIG.devMode;
         }
@@ -768,6 +794,9 @@
             if (!isWindowEnabled()) return CONFIG.timeLimit;
             const untilEnd = Math.floor((getWindowEnd() - new Date()) / 1000);
             return Math.max(0, Math.min(CONFIG.timeLimit, untilEnd));
+        }
+        function isPdfUnlocked() {
+            return new Date() >= getPdfUnlockTime();
         }
 
         function formatTime(seconds) {
@@ -811,11 +840,11 @@
                     <div class="question-card">
                         <p class="text-[11px] font-bold text-green-700 uppercase tracking-wider mb-2">Parte I · Emparejamiento</p>
                         <p class="font-semibold text-gray-800 mb-1">${mq.title}</p>
-                        <p class="text-xs text-gray-500 mb-4">${mq.type === 'dragdrop' ? 'Arrastra la opción correcta hacia el recuadro correspondiente (haz clic en el recuadro para borrar).' : 'Selecciona la opción correcta del menú.'}</p>`;
+                        <p class="text-xs text-gray-500 mb-4">${mq.type === 'dragdrop' ? 'Arrastra la opción correcta hacia el recuadro correspondiente (haz clic en la opción colocada para devolverla).' : 'Selecciona la opción correcta del menú.'}</p>`;
                 
                 if (mq.type === 'dragdrop') {
                     html += `<div class="drag-container">
-                        <div class="drag-column">
+                        <div class="drag-column drop-column">
                             ${mq.leftItems.map(item => `
                                 <div class="drop-zone" data-match="${item.id}">
                                     <div class="drop-zone-label">${item.text}</div>
@@ -823,7 +852,7 @@
                                 </div>
                             `).join('')}
                         </div>
-                        <div class="drag-column">
+                        <div class="drag-column source-column" data-source="${mq.id}">
                             ${mq.options.map(opt => `
                                 <div class="draggable-item" draggable="true" id="drag-${mq.id}-${opt.value}" data-value="${opt.value}">
                                     ${opt.text}
@@ -877,6 +906,7 @@
         function initDragAndDrop() {
             const draggables = dom.examForm.querySelectorAll('.draggable-item');
             const dropZones = dom.examForm.querySelectorAll('.drop-zone');
+            let selectedItemId = null;
 
             draggables.forEach(item => {
                 item.addEventListener('dragstart', e => {
@@ -886,6 +916,20 @@
                 });
                 item.addEventListener('dragend', e => {
                     e.target.classList.remove('dragging');
+                });
+                // Fallback para dispositivos móviles (Clic para seleccionar)
+                item.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    if (item.parentElement.classList.contains('drop-zone')) return; // Ya está emparejado
+                    
+                    if (selectedItemId === item.id) {
+                        item.classList.remove('selected');
+                        selectedItemId = null;
+                    } else {
+                        if (selectedItemId) document.getElementById(selectedItemId)?.classList.remove('selected');
+                        selectedItemId = item.id;
+                        item.classList.add('selected');
+                    }
                 });
             });
 
@@ -900,29 +944,68 @@
                 zone.addEventListener('drop', e => {
                     e.preventDefault();
                     zone.classList.remove('drag-over');
-                    const value = e.dataTransfer.getData('text/plain');
                     const id = e.dataTransfer.getData('text/id');
+                    const draggedEl = document.getElementById(id);
+                    if (!draggedEl) return;
+
+                    // Si la zona ya tiene un elemento, devolverlo a la columna original
+                    const existingItem = zone.querySelector('.draggable-item');
+                    if (existingItem) {
+                        const mqId = draggedEl.id.split('-')[1];
+                        const sourceCol = document.querySelector(`.source-column[data-source="${mqId}"]`);
+                        if (sourceCol) sourceCol.appendChild(existingItem);
+                    }
+
+                    // Mover el nuevo elemento a la zona de drop
+                    zone.querySelector('.drop-zone-content').appendChild(draggedEl);
                     const targetId = zone.dataset.match;
-                    
-                    if (!value || !id) return;
-                    
-                    state.answers[targetId] = value;
-                    const draggedText = document.getElementById(id).innerText;
-                    
-                    const contentDiv = zone.querySelector('.drop-zone-content');
-                    contentDiv.innerText = draggedText;
+                    state.answers[targetId] = draggedEl.dataset.value;
                     zone.classList.add('filled');
                     
+                    // Quitar selección si la había
+                    if (selectedItemId === draggedEl.id) {
+                        draggedEl.classList.remove('selected');
+                        selectedItemId = null;
+                    }
+
                     updateProgress();
                     saveProgress();
                 });
-                // Click to clear drop zone
+
+                // Clic en la zona para borrar o colocar
                 zone.addEventListener('click', () => {
-                    if (zone.classList.contains('filled')) {
-                        const targetId = zone.dataset.match;
-                        state.answers[targetId] = '';
-                        zone.querySelector('.drop-zone-content').innerText = '';
+                    // 1. Si hay un elemento seleccionado, colócalo aquí
+                    if (selectedItemId) {
+                        const draggedEl = document.getElementById(selectedItemId);
+                        if (draggedEl) {
+                            const existingItem = zone.querySelector('.draggable-item');
+                            if (existingItem) {
+                                const mqId = draggedEl.id.split('-')[1];
+                                const sourceCol = document.querySelector(`.source-column[data-source="${mqId}"]`);
+                                if (sourceCol) sourceCol.appendChild(existingItem);
+                            }
+                            zone.querySelector('.drop-zone-content').appendChild(draggedEl);
+                            draggedEl.classList.remove('selected');
+                            selectedItemId = null;
+                            
+                            const targetId = zone.dataset.match;
+                            state.answers[targetId] = draggedEl.dataset.value;
+                            zone.classList.add('filled');
+                            updateProgress();
+                            saveProgress();
+                        }
+                        return;
+                    }
+
+                    // 2. Si no hay seleccionado, y hay un elemento dentro, bórralo
+                    const itemInside = zone.querySelector('.draggable-item');
+                    if (itemInside) {
+                        const mqId = itemInside.id.split('-')[1];
+                        const sourceCol = document.querySelector(`.source-column[data-source="${mqId}"]`);
+                        if (sourceCol) sourceCol.appendChild(itemInside);
+                        
                         zone.classList.remove('filled');
+                        state.answers[zone.dataset.match] = '';
                         updateProgress();
                         saveProgress();
                     }
@@ -1070,7 +1153,7 @@
 
                 if (isWindowEnabled() && new Date() >= getWindowEnd()) {
                     clearInterval(state.timerInterval);
-                    closeExam('⏰ El horario del examen (12:00 PM) ha finalizado. Se cierra automáticamente.');
+                    closeExam('⏰ El horario del examen (11:20 AM) ha finalizado. Se cierra automáticamente.');
                     return;
                 }
 
@@ -1148,6 +1231,33 @@
         }
 
         // ============================================================
+        //  HABILITACIÓN DEL PDF
+        // ============================================================
+        function checkPdfUnlock() {
+            if (state.pdfUnlockInterval) clearInterval(state.pdfUnlockInterval);
+            
+            const unlock = () => {
+                if (isPdfUnlocked()) {
+                    [dom.annulledDownloadPdf, dom.resultDownloadPdf].forEach(btn => {
+                        btn.disabled = false;
+                        btn.className = 'w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 px-6 rounded-xl mb-6 transition-colors border border-blue-700';
+                        btn.textContent = 'Descargar Retroalimentación Completa (PDF)';
+                    });
+                    [dom.annulledPdfHint, dom.resultPdfHint].forEach(hint => {
+                        hint.textContent = 'Ya puedes descargar tu PDF y subirlo a Moodle.';
+                        hint.className = 'text-center text-sm font-semibold text-green-600 mt-2';
+                    });
+                    if (state.pdfUnlockInterval) clearInterval(state.pdfUnlockInterval);
+                }
+            };
+
+            unlock(); // Ejecutar inmediatamente por si ya pasó la hora
+            if (!isPdfUnlocked()) {
+                state.pdfUnlockInterval = setInterval(unlock, 1000); // Revisar cada segundo
+            }
+        }
+
+        // ============================================================
         //  CIERRE AUTOMÁTICO / ENTREGA
         // ============================================================
         function closeExam(reason) {
@@ -1184,6 +1294,7 @@
             showScreen('annulled');
             saveResult();
             clearProgress();
+            checkPdfUnlock(); // Iniciar la verificación de la hora del PDF
             window.removeEventListener('beforeunload', handleBeforeUnload);
             document.removeEventListener('visibilitychange', handleVisibilityChange);
         }
@@ -1244,6 +1355,7 @@
             showScreen('result');
             saveResult();
             clearProgress();
+            checkPdfUnlock(); // Iniciar la verificación de la hora del PDF
             window.removeEventListener('beforeunload', handleBeforeUnload);
             document.removeEventListener('visibilitychange', handleVisibilityChange);
         }
@@ -1290,12 +1402,10 @@
             for (const [key, val] of Object.entries(state.answers)) {
                 if (!val) continue;
                 
-                // Check if it's a radio button
                 if (key.startsWith('q')) {
                     const radio = dom.examForm.querySelector(`input[name="${key}"][value="${val}"]`);
                     if (radio) radio.checked = true;
                 } 
-                // Check if it's a select or drop-zone
                 else if (key.includes('-')) {
                     const sel = dom.examForm.querySelector(`select[data-match="${key}"]`);
                     const dropZone = dom.examForm.querySelector(`.drop-zone[data-match="${key}"]`);
@@ -1305,9 +1415,10 @@
                     } else if (dropZone) {
                         const mq = MATCHING_QUESTIONS.find(m => m.leftItems.some(i => i.id === key));
                         if (mq) {
-                            const option = mq.options.find(o => o.value === val);
-                            if (option) {
-                                dropZone.querySelector('.drop-zone-content').innerText = option.text;
+                            const draggedId = `drag-${mq.id}-${val}`;
+                            const draggedEl = document.getElementById(draggedId);
+                            if (draggedEl) {
+                                dropZone.querySelector('.drop-zone-content').appendChild(draggedEl);
                                 dropZone.classList.add('filled');
                             }
                         }
@@ -1464,6 +1575,11 @@
         }
 
         function triggerPrint() {
+            if (!isPdfUnlocked()) {
+                alert('El PDF aún no está disponible. Por favor, espera a las 11:21 AM.');
+                return;
+            }
+
             buildPdfReport();
             dom.pdfContent.style.display = 'block';
 
@@ -1559,6 +1675,7 @@
                     renderSections(dom.resultSections, state.score);
                     showScreen('result');
                 }
+                checkPdfUnlock(); // Verificar hora del PDF en caso de recarga
                 dom.resultDownloadPdf.addEventListener('click', triggerPrint);
                 dom.annulledDownloadPdf.addEventListener('click', triggerPrint);
                 return;
@@ -1570,7 +1687,7 @@
             if (wStatus === 'before') {
                 dom.closedTitle.textContent = 'Examen aún no disponible';
                 dom.closedMessage.textContent = `El examen abrirá hoy a las ${String(CONFIG.timeWindow.startHour).padStart(2,'0')}:${String(CONFIG.timeWindow.startMinute).padStart(2,'0')} AM.`;
-                dom.closedHint.textContent = `Horario: ${String(CONFIG.timeWindow.startHour).padStart(2,'0')}:${String(CONFIG.timeWindow.startMinute).padStart(2,'0')} – ${String(CONFIG.timeWindow.endHour).padStart(2,'0')}:${String(CONFIG.timeWindow.endMinute).padStart(2,'0')} PM`;
+                dom.closedHint.textContent = `Horario: ${String(CONFIG.timeWindow.startHour).padStart(2,'0')}:${String(CONFIG.timeWindow.startMinute).padStart(2,'0')} – ${String(CONFIG.timeWindow.endHour).padStart(2,'0')}:${String(CONFIG.timeWindow.endMinute).padStart(2,'0')} AM`;
                 showScreen('closed');
                 setInterval(() => {
                     if (checkTimeWindow() === 'open') location.reload();
@@ -1580,7 +1697,7 @@
             if (wStatus === 'after') {
                 dom.closedTitle.textContent = 'Examen finalizado';
                 dom.closedMessage.textContent = 'El período para rendir el examen ha finalizado.';
-                dom.closedHint.textContent = `Horario: ${String(CONFIG.timeWindow.startHour).padStart(2,'0')}:${String(CONFIG.timeWindow.startMinute).padStart(2,'0')} – ${String(CONFIG.timeWindow.endHour).padStart(2,'0')}:${String(CONFIG.timeWindow.endMinute).padStart(2,'0')} PM`;
+                dom.closedHint.textContent = `Horario: ${String(CONFIG.timeWindow.startHour).padStart(2,'0')}:${String(CONFIG.timeWindow.startMinute).padStart(2,'0')} – ${String(CONFIG.timeWindow.endHour).padStart(2,'0')}:${String(CONFIG.timeWindow.endMinute).padStart(2,'0')} AM`;
                 showScreen('closed');
                 return;
             }
